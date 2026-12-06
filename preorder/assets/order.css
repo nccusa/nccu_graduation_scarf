@@ -1,0 +1,49 @@
+/* 我的訂單：一欄，最上面是大大的訂單編號和狀態，接著是付款或領取碼，再來是明細和收起來的須知 */
+.top{background:#fff;border-bottom:1px solid var(--hair)}
+.top .in{max-width:var(--max);margin:0 auto;padding:0 var(--pad);height:60px;display:flex;align-items:center;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:15px;margin-right:auto}
+.brand img{height:26px;width:auto}
+.top .lk{min-height:44px;display:inline-grid;place-items:center;padding:0 12px;color:var(--ink-2);text-decoration:none;font-weight:700;font-size:14.5px;border-radius:8px}
+.top .lk:hover{background:var(--paper)}
+.owrap{max-width:680px;margin:0 auto;padding:32px var(--pad) 72px}
+.ohead{padding-bottom:22px;border-bottom:14px solid var(--ink);margin-bottom:26px}
+.ohead .lbl{font-size:13px;color:var(--muted);letter-spacing:.06em}
+.ohead .lede{margin-top:10px}
+.ono{font-size:clamp(44px,9vw,72px);line-height:1;letter-spacing:-.02em;margin:6px 0 12px}
+.st{margin:0 0 16px}
+.st .pill{margin-right:8px}
+.pill{display:inline-flex;align-items:center;min-height:30px;padding:0 14px;border-radius:var(--pill);font-weight:700;font-size:14px;border:1.5px solid var(--navy);color:var(--navy)}
+.pill.paid,.pill.picked_up,.pill.shipped{background:var(--navy);color:#fff}
+.pill.cancelled,.pill.refunded,.pill.returned{border-color:var(--line);color:var(--muted)}
+.prog4{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.prog4 li{font-size:13px;color:var(--muted);padding-top:10px;border-top:4px solid var(--hair);line-height:1.4}
+.prog4 li.done,.prog4 li.now{border-top-color:var(--navy);color:var(--ink)}
+.prog4 li.now{font-weight:700}
+.note{background:var(--paper);border-radius:var(--r-ctl);padding:14px 16px;margin:0 0 16px;font-size:15px;line-height:1.7}
+.err.box{background:#FBF0EF;border-radius:var(--r-ctl);padding:12px 14px}
+.card{border:1px solid var(--line);border-radius:var(--r-card);padding:22px;margin:0 0 20px}
+.amount{font-size:40px;line-height:1;margin:10px 0 12px;letter-spacing:-.02em}
+.paygrid{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+@media (max-width:560px){.paygrid{grid-template-columns:minmax(0,1fr)}.paygrid .qrbox{max-width:220px}}
+.qrbox{border:1px solid var(--hair);border-radius:12px;padding:8px;background:#fff}
+.qrbox svg{width:100%;height:auto}
+.paytable{width:100%;border-collapse:collapse;font-size:15px}
+.paytable th{text-align:left;font-weight:400;color:var(--muted);white-space:nowrap;padding:9px 12px 9px 0;border-top:1px solid var(--hair)}
+.paytable td{padding:9px 0;border-top:1px solid var(--hair);overflow-wrap:anywhere}
+.paytable tr:first-child th,.paytable tr:first-child td{border-top:0}
+.paytable td:last-child{text-align:right;width:64px}
+.cbtn{min-height:36px;padding:0 12px;border-radius:var(--pill);border:1px solid var(--line);background:#fff;font-weight:700;font-size:13px;cursor:pointer}
+.items{list-style:none;margin:10px 0 0;padding:0}
+.items li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--hair)}
+.items li:first-child{border-top:0}
+.items li.tot{border-top:1px solid var(--ink)}
+.items .why{display:block;font-size:13.5px;color:var(--muted)}
+.sec{margin:0 0 26px}
+.pickup-code{display:grid;justify-items:center;gap:8px;text-align:center}
+.pickup-code .qrbox{width:220px}
+.pickup-code .no{font-size:30px;font-weight:800;letter-spacing:.06em}
+.lookup{margin-top:6px}
+.olist{list-style:none;margin:10px 0 0;padding:0}
+.olist a{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--hair);color:var(--ink);text-decoration:none}
+.olist .r{text-align:right}
+@media print{.top,.foot,.teststrip,.no-print{display:none!important}.acc>.body{display:block}}

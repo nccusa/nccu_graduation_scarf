@@ -1,0 +1,105 @@
+/* 版本 A：海報
+   版型延續畢業領巾實驗室：第一屏是「19／27」大數字海報，領巾跟著捲動轉一圈；
+   往下是兩欄的下單區（左邊示意圖固定、右邊三步表單），再往下是全部收起來的須知。 */
+
+/* ---------- 海報 ---------- */
+.hero{position:relative;height:calc(100vh - var(--tp,0px));height:calc(100svh - var(--tp,0px));background:#fff}
+.hero.playing{height:320vh}
+@media (max-width:899px){.hero.playing{height:260vh}}
+.pin{position:sticky;top:0;height:calc(100vh - var(--tp,0px));height:calc(100svh - var(--tp,0px));overflow:hidden}
+.pin-in{position:relative;height:100%;max-width:1320px;margin:0 auto;padding:20px var(--pad) 22px}
+.toprow{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:start}
+.bignum{font-family:var(--grot);font-weight:800;font-size:clamp(76px,14vw,220px);line-height:.78;letter-spacing:-.06em;display:flex;align-items:flex-start;gap:10px}
+.bignum sup{font-weight:400;font-size:clamp(13px,1.8vw,28px);letter-spacing:-.01em;line-height:1;margin-top:.3em}
+.bignum.r{flex-direction:row-reverse}
+.mid{padding-top:clamp(16px,4vw,60px);display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.mid .bar{grid-column:1/-1;height:14px;background:var(--ink);max-width:300px}
+.sa-cap{display:flex;gap:10px;align-items:flex-start}
+.sa-cap img{height:30px;width:auto;flex:none}
+.stage{position:absolute;z-index:2;inset:0;pointer-events:none}
+.film{position:absolute;left:50%;top:calc(var(--t,180px) + 6px);height:max(180px,calc(var(--region,400px) - 12px));max-height:760px;aspect-ratio:1100/1300;max-width:min(100%,var(--fw,100%));transform:translateX(-50%)}
+.film canvas{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}
+.hprog{position:absolute;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;pointer-events:none;transition:opacity var(--mid)}
+.hprog span:first-child{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap}
+.hp-bar{position:relative;width:132px;height:3px;border-radius:3px;background:#E3E5EA;overflow:hidden}
+.hp-bar i{position:absolute;inset:0;background:var(--navy);transform-origin:left;transform:scaleX(0)}
+.hero.done .hprog{display:none}
+.colorcard{position:absolute;z-index:3;right:var(--pad);top:calc(var(--t,180px) + 4px);display:grid;gap:2px;opacity:0;transition:opacity var(--mid);text-align:right;background:#fff;border-radius:12px;padding:10px 14px}
+.colorcard .ix{font-size:13px;font-weight:600}
+.colorcard .nm{font-weight:900;font-size:clamp(28px,3.4vw,46px);line-height:1.1}
+.colorcard .pt{font-size:13px;color:var(--muted)}
+.botrow{position:absolute;z-index:3;left:var(--pad);right:var(--pad);bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
+.hleft{display:grid;gap:16px;align-content:end;max-width:30em}
+.hleft .lede{font-size:15.5px;line-height:1.75;max-width:22em}
+.m-price{display:none;font-size:15px;color:var(--ink-2)}
+.m-price b{font:800 19px var(--grot);color:var(--ink)}
+.m-cap{display:none;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
+.m-cap img{height:22px;width:auto}
+.hcta{display:flex;flex-wrap:wrap;gap:10px 12px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;justify-self:end;width:min(100%,400px);margin:0;padding-right:clamp(0px,6vw,96px)}
+.meta dt{font-size:12.5px;color:var(--muted)}
+.meta dd{margin:0;font:800 22px/1.2 var(--grot);letter-spacing:-.01em}
+.meta dd small{font:400 13px var(--sans);color:var(--muted);margin-left:4px}
+@media (max-width:899px){
+  .toprow{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+  .mid{display:none}
+  .m-cap{display:flex!important}
+  .m-price{display:block}
+  .hleft .lede{display:none}
+  .botrow{grid-template-columns:minmax(0,1fr);bottom:18px}
+  .meta{display:none}
+  .hprog{display:none}
+  .colorcard{right:var(--pad);padding:6px 10px}
+  .colorcard .nm{font-size:24px}
+}
+
+/* ---------- 下單區 ---------- */
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px 40px;align-items:end;border-top:14px solid var(--ink);padding-top:22px;margin-bottom:36px}
+.sec-head .h2{font-size:clamp(28px,3.6vw,44px);font-weight:900}
+@media (max-width:899px){.sec-head{grid-template-columns:minmax(0,1fr)}}
+.studio{padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(40px,6vw,80px)}
+.studio-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:56px;align-items:start}
+.look{position:sticky;top:24px;display:grid;gap:14px}
+.crops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.crops .fig{aspect-ratio:1}
+.crops img{width:100%;height:100%;object-fit:cover}
+@media (max-width:899px){
+  .studio-grid{grid-template-columns:minmax(0,1fr);gap:28px}
+  .look{display:none}
+}
+.grp{padding:26px 0;border-top:1px solid var(--line)}
+.grp:first-of-type{border-top:0;padding-top:0}
+.gh{display:flex;align-items:baseline;gap:12px;font-size:20px;font-weight:700;margin-bottom:16px}
+.gh .n{font:800 15px/1 var(--grot);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;flex:none;transform:translateY(-2px)}
+.grp .sub{font-weight:700;font-size:15px;margin:22px 0 10px}
+.qty-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.pay-total{padding:22px 0;border-top:14px solid var(--ink);margin-top:4px}
+#go{margin-top:6px}
+.after{margin-top:12px}
+
+/* ---------- 須知 ---------- */
+.know{padding-bottom:clamp(48px,7vw,96px)}
+.know-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:56px;align-items:start}
+.know-grid .side{position:sticky;top:24px}
+.kh{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--muted);margin:36px 0 6px}
+.kh:first-child{margin-top:0}
+@media (max-width:899px){.know-grid{grid-template-columns:minmax(0,1fr);gap:8px}.know-grid .side{position:static}}
+
+/* ---------- 手機底部列 ---------- */
+.mbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--hair);transform:translateY(110%);transition:transform var(--mid) var(--out)}
+.mbar.show{transform:none}
+.mbar .amt{font:800 22px/1 var(--grot)}
+.mbar .small{display:block;margin-top:2px}
+@media (min-width:900px){.mbar{display:none}}
+
+/* 矮螢幕（筆電、聊天側欄）：縮小大數字和標題，收起說明文字，讓領巾有位置 */
+@media (min-width:900px) and (max-height:780px){
+  .bignum{font-size:min(14vw,19vh)}
+  .mid{padding-top:min(4vw,3vh)}
+  .hleft .lede{display:none}
+  .hero .h1{font-size:clamp(26px,5vh,40px)}
+  .meta{gap:8px 28px}
+  .meta dd{font-size:19px}
+}
+/* 900～1099px：下方兩欄會擠到中間，捲動提示改放左上 */
+@media (min-width:900px) and (max-width:1099px){.hprog{left:var(--pad);bottom:auto;top:calc(var(--t,180px) + 4px);transform:none;justify-items:start}}

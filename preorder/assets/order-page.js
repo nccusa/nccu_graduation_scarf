@@ -1,0 +1,229 @@
+// 我的訂單：用專屬連結開，或用手機＋Email 查。顯示狀態、付款資訊或領取碼、改領取方式、取消、須知。
+(function () {
+  const C = window.GS_CONFIG, GS = window.GS, $ = GS.$, $$ = GS.$$, e = GS.esc, T = GS.pending;
+  const view = $('#view');
+  let cat = null;
+  const S = C.seller;
+  $('#foot').innerHTML = `<div class="in"><div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div><p>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p><p>這一頁的網址等於這筆訂單的鑰匙，請不要轉給別人。</p></div>`;
+
+  function tokenFromUrl() {
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const q = new URLSearchParams(location.search);
+    return h.get('t') || q.get('t') || '';
+  }
+  const isNew = () => new URLSearchParams(location.hash.replace(/^#/, '')).get('new') === '1';
+
+  // ---------- 查詢 ----------
+  function lookupView(msg) {
+    const known = GS.knownTokens();
+    view.innerHTML = `
+<section class="ohead"><p class="lbl">畢業領巾預購</p><h1 class="h1">查訂單</h1>
+<p class="lede">輸入下單時填的手機和 Email。確認信裡的「我的訂單」連結也可以直接打開。</p></section>
+${msg ? `<p class="err box" role="alert">${e(msg)}</p>` : ''}
+<form class="card lookup" id="lk" novalidate>
+<div class="field"><label for="lk-phone">手機</label><input class="input" type="tel" id="lk-phone" autocomplete="tel" inputmode="numeric" maxlength="12" placeholder="0912345678"></div>
+<div class="field"><label for="lk-email">Email</label><input class="input" type="email" id="lk-email" autocomplete="email" maxlength="120" spellcheck="false"></div>
+<p class="err" id="lk-err" role="alert" hidden></p>
+<button class="btn btn-primary btn-block" type="submit">查詢</button>
+</form>
+<div id="lk-res"></div>
+${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的訂單：${known.map((t, i) => `<a href="order.html#t=${e(t)}">第 ${i + 1} 筆</a>`).join('、')}</p>` : ''}`;
+    $('#lk').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const er = $('#lk-err'); er.hidden = true;
+      const btn = $('#lk button'); btn.disabled = true;
+      try {
+        const list = await GS.api.findOrders($('#lk-phone').value, $('#lk-email').value);
+        $('#lk-res').innerHTML = list.length ? `<h2 class="h3" style="margin-top:28px">找到 ${list.length} 筆</h2><ul class="olist">${list.map((o) => `<li><a href="order.html#t=${e(o.token)}"><span><b class="num">${e(o.order_no)}</b>　${o.qty} 條・${o.delivery === 'ship' ? '寄送' : '辦公室領取'}<br><span class="muted small">${GS.dt(o.created_at)} 下單</span></span><span class="r">${e(o.status_label)}<br><b class="num">${GS.money(o.total)}</b></span></a></li>`).join('')}</ul>`
+          : '<p class="note">找不到訂單。請確認手機和 Email 是下單時填的；還是找不到的話，私訊學生會 IG，告訴我們你的姓名和大約下單時間。</p>';
+      } catch (err) { er.textContent = err.message; er.hidden = false; }
+      btn.disabled = false;
+    });
+  }
+
+  // ---------- 訂單 ----------
+  const STAGES = [['下單', ['pending', 'reported']], ['付款確認', ['paid']], ['製作中', []], ['領取或寄出', ['picked_up', 'shipped', 'returned']]];
+  function stageIndex(o) {
+    if (['picked_up', 'shipped', 'returned'].includes(o.status)) return 3;
+    if (o.status === 'paid') return cat && cat.preorder_close_at && new Date() > new Date(cat.preorder_close_at) ? 2 : 1;
+    return 0;
+  }
+  function memberWhy(it) {
+    return ({ matched: '會員價', used: '這個會員學號的額度已經用過，以一般價計算', not_found: '會員資料比對不到，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用會員價', manual: '會員價（學生會人工確認）', none: '' })[it.member_check] || '';
+  }
+
+  function render(o) {
+    const pending = ['pending', 'reported'].includes(o.status);
+    const si = stageIndex(o);
+    const hold = cat ? cat.transfer_hold_days : 3;
+    let html = `
+<section class="ohead">
+  ${isNew() ? '<p class="note"><b>訂單送出了。</b>這一頁就是你的訂單頁，請加入書籤或留著確認信，之後用它看進度和付款資訊。</p>' : ''}
+  <p class="lbl">訂單編號</p>
+  <h1 class="ono num">${e(o.order_no)}</h1>
+  <p class="st"><span class="pill ${e(o.status)}">${e(o.status_label)}</span>${o.is_test ? ' <span class="muted small">測試訂單</span>' : ''}</p>
+  ${['cancelled', 'refunded'].includes(o.status) ? `<p class="muted">${o.status === 'cancelled' ? `已在 ${GS.dt(o.cancelled_at)} 取消：${e(o.cancel_reason || '')}` : '已退款'}</p>` :
+  `<ol class="prog4" aria-label="訂單進度">${STAGES.map(([n], i) => `<li class="${i < si ? 'done' : i === si ? 'now' : ''}"${i === si ? ' aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`}
+</section>`;
+
+    // 付款（轉帳）
+    if (pending && o.payment_method === 'transfer' && o.pay) {
+      const pay = o.pay, memo = o.memo_code;
+      const qr = GS.twqr(pay, memo);
+      html += `
+<section class="card" aria-labelledby="h-pay">
+  <h2 class="h3" id="h-pay">付款：轉帳</h2>
+  <p class="amount num">${GS.money(pay.amount)}</p>
+  <p>請在 <strong>${GS.dt(o.payment_deadline)}</strong> 前轉帳，轉帳備註填 <strong class="num">${e(memo)}</strong>（訂單編號後 6 碼）。超過期限沒付款，訂單會自動取消。</p>
+  ${o.is_test ? '<p class="note"><b>測試環境：</b>下面的帳號是假的，請勿轉帳。要看付款後的畫面，按頁面下方的「模擬付款」。</p>' : ''}
+  <div class="paygrid">
+    ${qr ? `<div><div class="qrbox" aria-label="付款用轉帳碼">${qr}</div><p class="small muted" style="margin-top:6px">用銀行 App 掃描。有些銀行不會自動帶入金額或備註，轉帳前請核對。</p></div>` : ''}
+    <table class="paytable">
+      <tr><th scope="row">銀行</th><td>${e(pay.bank_name)}（${e(pay.bank_code)}）</td><td></td></tr>
+      <tr><th scope="row">帳號</th><td>${pay.account_no ? e(pay.account_no) : '<span class="tbd">收款帳號尚未設定</span>'}</td><td>${pay.account_no ? `<button type="button" class="cbtn copy" data-copy="${e(pay.account_no)}">複製</button>` : ''}</td></tr>
+      <tr><th scope="row">戶名</th><td>${e(pay.account_name || '')}</td><td></td></tr>
+      <tr><th scope="row">金額</th><td>${GS.money(pay.amount)}</td><td><button type="button" class="cbtn copy" data-copy="${pay.amount}">複製</button></td></tr>
+      <tr><th scope="row">備註</th><td>${e(memo)}</td><td><button type="button" class="cbtn copy" data-copy="${e(memo)}">複製</button></td></tr>
+    </table>
+  </div>
+  <p class="small" style="margin-top:14px">我們會用「轉出帳號末五碼」和金額核對你的轉帳，目前登記的末五碼是 <strong class="num">${e(o.payer_last5 || '')}</strong>。轉帳後 ${cat ? cat.confirm_workdays : 3} 個工作天內確認，確認後這一頁會出現領取碼，也會寄信通知你。</p>
+  <details class="acc no-print"><summary><span class="q">用別的帳戶轉帳？更新末五碼</span></summary><div class="body">
+    <form id="rp" novalidate>
+      <div class="field"><label for="rp-bank">轉出銀行<span class="opt">選填</span></label><input class="input" type="text" id="rp-bank" maxlength="30"></div>
+      <div class="field"><label for="rp-last5">轉出帳號末五碼</label><input class="input" type="text" id="rp-last5" inputmode="numeric" maxlength="5"></div>
+      <p class="err" id="rp-err" role="alert" hidden></p>
+      <button class="btn btn-ghost" type="submit">更新末五碼</button>
+    </form></div>
+  </details>
+</section>`;
+    }
+    // 付款（現金）
+    if (pending && o.payment_method === 'cash') {
+      html += `
+<section class="card" aria-labelledby="h-cash">
+  <h2 class="h3" id="h-cash">付款：到辦公室付現金</h2>
+  <p class="amount num">${GS.money(o.balance)}</p>
+  <p>請在預購截止（${GS.dt(o.payment_deadline)}）前，到下面的繳費時段付款，報訂單編號 <strong class="num">${e(o.order_no)}</strong>。</p>
+  ${o.cash_sessions && o.cash_sessions.length ? `<ul class="items">${o.cash_sessions.map((s) => `<li><span>${GS.md(s.starts_at)} ${GS.time(s.starts_at)}–${GS.time(s.ends_at)}</span><span>${e(s.place)}</span></li>`).join('')}</ul>` : '<p class="note">繳費時段待公布，公布後會寫在這裡和學生會 IG。</p>'}
+</section>`;
+    }
+    // 領取碼
+    if (o.pickup_code) {
+      html += `
+<section class="card" aria-labelledby="h-pick">
+  <h2 class="h3" id="h-pick">領取碼</h2>
+  <div class="pickup-code">
+    <div class="qrbox">${GS.qrSvg(o.pickup_code)}</div>
+    <p class="no num">${e(o.pickup_code)}</p>
+    <p class="small muted">這是領取碼，不是付款碼。預計 ${cat ? GS.date(cat.pickup_from) : '2027 年 2 月 15 日'}起到學生會辦公室出示這個畫面領取${o.items.some((i) => i.is_member_price) ? '；用會員價買的，請帶學生證' : ''}。可以截圖存起來。</p>
+  </div>
+</section>`;
+    } else if (o.status === 'paid' && o.delivery === 'ship') {
+      html += `<section class="card"><h2 class="h3">寄送</h2><p>付款已確認。到貨後會在寒假寄出，寄出時會寄信給你寄件編號。</p></section>`;
+    }
+
+    // 明細
+    html += `
+<section class="sec" aria-labelledby="h-items">
+  <h2 class="h3" id="h-items">明細</h2>
+  <ul class="items">
+    ${o.items.map((it) => `<li><span>第 ${it.seq} 條${memberWhy(it) ? `<span class="why">${e(memberWhy(it))}</span>` : ''}</span><span class="num">${GS.money(it.unit_price)}</span></li>`).join('')}
+    ${o.shipping_fee ? `<li><span>7-11 運費</span><span class="num">${GS.money(o.shipping_fee)}</span></li>` : ''}
+    <li class="tot"><strong>合計</strong><strong class="num">${GS.money(o.total)}</strong></li>
+    ${o.paid_amount ? `<li><span>已付款</span><span class="num">${GS.money(o.paid_amount)}</span></li>` : ''}
+  </ul>
+  <dl class="sum" style="margin-top:18px">
+    <dt>訂購人</dt><dd>${e(o.buyer_name)}、${e(o.phone)}、${e(o.email)}</dd>
+    <dt>領取方式</dt><dd>${o.delivery === 'ship' && o.shipment ? `7-11 寄送：${e(o.shipment.store_name)}（${e(o.shipment.store_id)}），收件人 ${e(o.shipment.recipient_name)} ${e(o.shipment.recipient_phone)}` : '學生會辦公室領取'}</dd>
+    <dt>付款方式</dt><dd>${o.payment_method === 'cash' ? '現金' : o.payment_method === 'transfer' ? '轉帳' : '不用付款'}</dd>
+    <dt>下單時間</dt><dd>${GS.dt(o.created_at)}</dd>
+  </dl>
+</section>`;
+
+    // 改領取方式／門市
+    if (o.can_change_delivery || o.can_change_store) {
+      const ship = o.delivery === 'ship', sh = o.shipment || {};
+      html += `
+<section class="sec no-print" aria-label="修改訂單">
+  <details class="acc"><summary><span class="q">${o.can_change_delivery ? '改領取方式或寄送資料' : '改寄送門市或收件人'}</span><span class="s">預購截止前都可以改，運費多退少補</span></summary><div class="body">
+  <form id="chg" novalidate>
+    ${o.can_change_delivery ? `<fieldset class="tiles"><legend class="vh">領取方式</legend>
+      <label class="tile"><input type="radio" name="dv" value="pickup" ${!ship ? 'checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">有填會員資料的，會重新比對會員價</span></label>
+      <label class="tile"><input type="radio" name="dv" value="ship" ${ship ? 'checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(cat ? cat.shipping_fee : 65)}</span><span class="d">寄送訂單一律一般價</span></label>
+    </fieldset>` : '<input type="hidden" name="dv" value="ship">'}
+    <div id="chg-ship" ${ship ? '' : 'hidden'} style="margin-top:16px">
+      <div class="field"><label for="c-rn">收件人真實姓名</label><input class="input" type="text" id="c-rn" maxlength="30" value="${e(sh.recipient_name || '')}" autocomplete="shipping name"></div>
+      <div class="field"><label for="c-rp">收件人手機</label><input class="input" type="tel" id="c-rp" maxlength="12" inputmode="numeric" value="${e(sh.recipient_phone || '')}"></div>
+      <div class="field"><label for="c-sid">7-11 門市店號</label><input class="input" type="text" id="c-sid" maxlength="6" inputmode="numeric" value="${e(sh.store_id || '')}"><span class="hint">不知道店號可以到<a href="${e(C.storeLookupUrl)}" target="_blank" rel="noopener">門市查詢</a>找</span></div>
+      <div class="field"><label for="c-sn">門市名稱</label><input class="input" type="text" id="c-sn" maxlength="40" value="${e(sh.store_name || '')}"></div>
+    </div>
+    <p class="err" id="chg-err" role="alert" hidden></p>
+    <button class="btn btn-ghost" type="submit" style="margin-top:12px">儲存變更</button>
+  </form></div></details>
+</section>`;
+    }
+    // 取消
+    if (o.can_cancel) {
+      html += `<section class="sec no-print"><button type="button" class="linkbtn" id="cancel">取消這筆訂單</button><span class="small muted">　付款前可以自己取消，會員價的額度會釋出。</span></section>`;
+    }
+    if (o.is_test && pending && GS.api.isTest) {
+      html += `<section class="sec no-print"><button type="button" class="btn btn-ghost" id="testpay">模擬付款（測試用）</button></section>`;
+    }
+    // 須知：一節一節收起來
+    html += `
+<section class="sec" aria-labelledby="h-terms">
+  <h2 class="h3" id="h-terms">預購須知</h2>
+  <p class="small muted" style="margin-bottom:10px">下單時同意的版本。點開看細節。</p>
+  <div>${GS.termsList(cat).map((t) => GS.Info.acc(t.id, e(t.title), e(t.sum), t.html)).join('')}${GS.Info.acc('t-privacy', '個人資料蒐集告知', '蒐集哪些資料、用在哪裡、存多久', GS.privacy())}</div>
+  ${GS.api.isTest ? '' : '<p class="no-print" style="margin-top:16px"><button type="button" class="btn btn-ghost" onclick="window.print()">列印或另存 PDF</button></p>'}
+</section>`;
+    view.innerHTML = html;
+    bind(o);
+    document.title = `${o.order_no}｜我的訂單｜畢業領巾預購`;
+  }
+
+  function bind(o) {
+    const token = o.lookup_token;
+    $$('.copy').forEach((b) => b.addEventListener('click', () => GS.copy(b.dataset.copy, b)));
+    const rp = $('#rp');
+    if (rp) rp.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try { render(await GS.api.reportTransfer(token, { bank: $('#rp-bank').value, last5: $('#rp-last5').value })); }
+      catch (err) { const er = $('#rp-err'); er.textContent = err.message; er.hidden = false; }
+    });
+    const chg = $('#chg');
+    if (chg) {
+      $$('input[name=dv]', chg).forEach((r) => r.addEventListener('change', () => { $('#chg-ship').hidden = r.value !== 'ship' || !r.checked; }));
+      chg.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const dv = ($('input[name=dv]:checked', chg) || $('input[name=dv]', chg)).value;
+        const p = { delivery: dv };
+        if (dv === 'ship') p.shipment = { recipient_name: $('#c-rn').value, recipient_phone: $('#c-rp').value, store_id: $('#c-sid').value, store_name: $('#c-sn').value };
+        try { render(await GS.api.updateDelivery(token, p)); }
+        catch (err) { const er = $('#chg-err'); er.textContent = err.message; er.hidden = false; }
+      });
+    }
+    const cb = $('#cancel');
+    if (cb) cb.addEventListener('click', async () => {
+      if (!(await GS.ask(`確定要取消訂單 ${o.order_no}？取消後不能恢復，要買的話要重新下單。`, '取消訂單', '不取消'))) return;
+      try { render(await GS.api.cancelOrder(token)); } catch (err) { GS.say(err.message); }
+    });
+    const tp = $('#testpay');
+    if (tp) tp.addEventListener('click', async () => { try { render(await GS.api.testPay(token)); } catch (err) { GS.say(err.message); } });
+  }
+
+  async function load() {
+    const t = tokenFromUrl();
+    if (!t) { lookupView(); return; }
+    try {
+      const o = await GS.api.getOrder(t);
+      if (!o) { lookupView('這個連結找不到訂單，可能網址不完整。可以用手機和 Email 查詢。'); return; }
+      GS.rememberToken(t);
+      render(o);
+    } catch (err) { view.innerHTML = `<p class="err box" role="alert" style="margin-top:24px">抱歉，現在讀不到訂單（${e(err.message)}）。請重新整理頁面；一直不行的話請私訊學生會 IG。</p>`; }
+  }
+
+  GS.reveal(); GS.testPill('');
+  window.addEventListener('hashchange', load);
+  GS.api.catalog().then((c) => { cat = c; if (GS.applyContent) GS.applyContent(c); }).catch(() => {}).finally(load);
+})();

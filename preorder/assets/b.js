@@ -72,6 +72,7 @@
     $('#p-gen').firstChild.textContent = GS.money(cat.price_general);
     $('#f-pick').textContent = `預計 ${GS.md(cat.pickup_from)}起到學生會辦公室領，或寒假 7-11 寄送（每筆 ＋${GS.money(cat.shipping_fee)}）`;
     $('#f-th').textContent = `滿 ${cat.threshold} 條才製作，沒滿全額退款`;
+    GS.progress($('#g-prog'), cat);
     GS.Info.faq($('#faq'), cat); GS.Info.timeline($('#timeline'), cat); GS.Info.terms($('#terms'), cat);
     if (!cat.is_open) { const n = $('#closed'); n.textContent = O.closedText(); n.hidden = false; $('#start').disabled = true; $('#start').textContent = cat.closed ? '預購已截止' : '預購還沒開始'; }
     if (initStep && cat.is_open && cur === 0) show(1, false);

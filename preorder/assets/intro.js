@@ -5,14 +5,14 @@
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
-  const KEY = 'gs_intro_v44', NF = 72, FW = 1100, FH = 1300;
+  const KEY = 'gs_intro_v45', NF = 72, FW = 1100, FH = 1300;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   // 瀏覽器不讓存資料時（部分無痕模式、內嵌頁面），改記在這個分頁裡；都不行就當作沒看過，照樣播
   const store = () => { for (const k of ['localStorage', 'sessionStorage']) { try { const s = window[k]; s.setItem('gs_t', '1'); s.removeItem('gs_t'); return s; } catch (e) { /* 換下一個 */ } } return null; };
   const seen = () => { const s = store(); return !!s && s.getItem(KEY) === '1'; };
   const markSeen = () => { const s = store(); if (s) s.setItem(KEY, '1'); };
-  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { window[k].removeItem(KEY); window[k].removeItem('gs_intro_v1'); } catch (e) { /* 無法存取 */ } } };
+  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { window[k].removeItem(KEY); window[k].removeItem('gs_intro_v44'); window[k].removeItem('gs_intro_v1'); } catch (e) { /* 無法存取 */ } } };
   function loadImg(src) { return new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
 
   // 一個畫布：給它進度 0～1，畫出那一格
@@ -28,6 +28,7 @@
       cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
       draw(last);
     }
+    if (window.ResizeObserver) new ResizeObserver(() => size()).observe(box);
     function frameAt(i) { for (let d = 0; d < NF; d++) { if (frames[i - d]) return frames[i - d]; if (frames[i + d]) return frames[i + d]; } return still; }
     function put(img) {
       if (!img) return;

@@ -42,11 +42,12 @@
     const below = bot.getBoundingClientRect().top - pr.top - 8;
     let region = below - t, fw = 0;
     // 寬螢幕：領巾可以往下伸到進度條上方，夾在左邊標題和右邊價格中間，
-    // 寬度要讓開兩邊的字（畫面裡的假人台和領巾大約佔中線左 31%、右 26%）；哪一種放得比較大就用哪一種
-    if (innerWidth >= 1100) {
+    // 寬度要讓開兩邊的字（v45 最後推近到軀幹，領巾大約佔中線左右各 19%，留一點餘裕算 20%）；哪一種放得比較大就用哪一種
+    if (innerWidth >= 900) {
       const cx = pr.width / 2, L = extent([...$('.hleft').children]), M = extent([...$('.meta').children]);
-      const w = Math.min((cx - (L.r - pr.left) - 20) / 0.31, ((M.l - pr.left) - cx - 20) / 0.26);
-      const deep = $('#hprog').getBoundingClientRect().top - pr.top - 12 - t;
+      const w = Math.min((cx - (L.r - pr.left) - 20) / 0.2, ((M.l - pr.left) - cx - 20) / 0.2);
+      // 看過開場之後進度條會隱藏，改用畫面底部
+      const hp = $('#hprog'), deep = (hp.offsetParent ? hp.getBoundingClientRect().top - pr.top - 12 : pr.height - 28) - t;
       if (Math.min(deep, w / 0.846) > region) { region = deep; fw = w; }
     }
     hero.style.setProperty('--region', Math.max(180, Math.round(region)) + 'px');
@@ -63,6 +64,7 @@
     $('#m-pick').textContent = GS.md(cat.pickup_from).replace(/（.）/, '') + ' 起';
     $('#m-ship').innerHTML = '+' + GS.money(cat.shipping_fee) + '<small>每筆</small>';
     GS.Info.faq($('#faq'), cat); GS.Info.timeline($('#timeline'), cat); GS.Info.terms($('#terms'), cat);
+    GS.progress($('#m-prog'), cat); GS.progress($('#h-prog'), cat); fit();
     if (!cat.is_open) { const n = $('#closed'); n.textContent = O.closedText(); n.hidden = false; $('#go').disabled = true; $('#go').textContent = cat.closed ? '預購已截止' : '預購還沒開始'; }
   }).catch((x) => {
     const fe = $('#form-err'); fe.textContent = '抱歉，現在讀不到預購資料（' + (x.message || '連線問題') + '）。請重新整理；一直不行的話請私訊學生會 IG。'; fe.hidden = false;

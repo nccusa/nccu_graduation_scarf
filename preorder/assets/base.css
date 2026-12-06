@@ -3,12 +3,12 @@
    數字和英文用 Archivo，中文全部用思源黑體（Noto Sans TC）。字型放在網站自己的資料夾，
    只收頁面用得到的字，一次載完才顯示，不會一個字一個字換字型。 */
 
-@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=6) format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=6) format("woff2");font-weight:700;font-display:block}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=6) format("woff2");font-weight:900;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=6) format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=6) format("woff2");font-weight:600;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=6) format("woff2");font-weight:800;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=7) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=7) format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=7) format("woff2");font-weight:900;font-display:block}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=7) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=7) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=7) format("woff2");font-weight:800;font-display:block}
 
 :root{
   --bg:#FFFFFF; --paper:#F3F4F6; --ink:#0B0B0C; --ink-2:#3A3A3E; --muted:#62646A;
@@ -205,3 +205,14 @@ dialog.ask .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;ma
 /* 後台填的公告：頁面最上方一列，品牌藍細邊，不用其他顏色 */
 .noticebar{position:relative;z-index:69;background:var(--paper);border-bottom:1px solid var(--hair);font-size:14px;line-height:1.6;color:var(--ink)}
 .noticebar .in{max-width:1320px;margin:0 auto;padding:9px var(--pad,20px);border-left:3px solid var(--navy)}
+
+/* 成團進度條（達標後只寫「已達標」） */
+.gprog{display:grid;gap:7px}
+.gp-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:var(--muted)}
+.gp-top b{font:800 18px/1.1 var(--grot);color:var(--ink);letter-spacing:-.01em}
+.gp-top b small{font:400 13px var(--sans);color:var(--muted)}
+.gprog.done .gp-top b{font:700 15px/1.1 var(--sans);color:var(--navy)}
+.gp-bar{height:6px;border-radius:6px;background:#E3E5EA;overflow:hidden}
+.gp-bar i{display:block;height:100%;border-radius:inherit;background:var(--navy);transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.gp-note{font-size:12.5px;line-height:1.5;color:var(--muted)}
+.g-prog{margin:18px 0 4px}

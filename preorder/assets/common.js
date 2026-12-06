@@ -38,6 +38,17 @@
   GS.qrSvg = (text) => { const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
 
   // 純文字轉段落（後台寫的文字一律跳脫，空一行是新段落）
+  // 成團進度條：達標後只寫「已達標」，不顯示超過門檻的條數
+  GS.progress = (el, cat) => {
+    if (!el) return;
+    if (!cat || cat.progress == null) { el.hidden = true; el.innerHTML = ''; return; }
+    const th = Math.max(0, cat.threshold | 0), n = Math.min(cat.progress | 0, th), done = !!cat.progress_reached || n >= th;
+    const pct = done || th === 0 ? 100 : Math.max(2, Math.round((n / th) * 100));
+    el.innerHTML = `<div class="gprog${done ? ' done' : ''}"><div class="gp-top"><span>成團進度</span><b>${done ? '已達標' : `${n.toLocaleString('en-US')}<small> / ${th.toLocaleString('en-US')} 條</small>`}</b></div>`
+      + `<div class="gp-bar" role="progressbar" aria-label="成團進度" aria-valuemin="0" aria-valuemax="${th}" aria-valuenow="${n}"><i style="width:${pct}%"></i></div>`
+      + `<small class="gp-note">${done ? `已經滿 ${th} 條，確定製作；截止前都還能預購` : `已付款的條數，滿 ${th} 條才製作`}</small></div>`;
+    el.hidden = false;
+  };
   GS.nl2p = (t) => String(t || '').split(/\n{2,}/).map((p) => `<p>${GS.esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 
   // 後台改的頁面內容：商品、賣方、待補資訊、調查數字、圖片、標題、公告

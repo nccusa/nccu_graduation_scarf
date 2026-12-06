@@ -105,4 +105,4 @@
   .meta dd{font-size:19px}
 }
 /* 900～1099px：下方兩欄會擠到中間，捲動提示改放左上 */
-@media (min-width:900px) and (max-width:1099px){.hprog{left:var(--pad);bottom:auto;top:calc(var(--t,180px) + 4px);transform:none;justify-items:start}}
+@media (min-width:900px) and (max-width:1099px){.hprog{left:var(--pad);bottom:auto;top:calc(var(--t,180px) + 4px);transform:none;justify-items:start}.mid{grid-template-columns:minmax(0,1fr);gap:8px}}

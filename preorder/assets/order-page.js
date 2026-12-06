@@ -4,7 +4,7 @@
   const view = $('#view');
   let cat = null;
   const S = C.seller;
-  $('#foot').innerHTML = `<div class="in"><div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div><p>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p><p>這一頁的網址等於這筆訂單的鑰匙，請不要轉給別人。</p></div>`;
+  $('#foot').innerHTML = `<div class="in"><div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div><p>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p><p id="keynote" hidden>這一頁的網址等於這筆訂單的鑰匙，請不要轉給別人。</p></div>`;
 
   function tokenFromUrl() {
     const h = new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -18,7 +18,7 @@
     const known = GS.knownTokens();
     view.innerHTML = `
 <section class="ohead"><p class="lbl">畢業領巾預購</p><h1 class="h1">查訂單</h1>
-<p class="lede">輸入下單時填的手機和 Email。確認信裡的「我的訂單」連結也可以直接打開。</p></section>
+<p class="lede">輸入下單時填的手機和 Email。</p></section>
 ${msg ? `<p class="err box" role="alert">${e(msg)}</p>` : ''}
 <form class="card lookup" id="lk" novalidate>
 <div class="field"><label for="lk-phone">手機</label><input class="input" type="tel" id="lk-phone" autocomplete="tel" inputmode="numeric" maxlength="12" placeholder="0912345678"></div>
@@ -53,6 +53,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   }
 
   function render(o) {
+    const kn = $('#keynote'); if (kn) kn.hidden = false;
     const pending = ['pending', 'reported'].includes(o.status);
     const si = stageIndex(o);
     const hold = cat ? cat.transfer_hold_days : 3;
@@ -173,7 +174,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     html += `
 <section class="sec" aria-labelledby="h-terms">
   <h2 class="h3" id="h-terms">預購須知</h2>
-  <p class="small muted" style="margin-bottom:10px">下單時同意的版本。點開看細節。</p>
+  <p class="small muted" style="margin-bottom:10px">下單時同意的版本。</p>
   <div>${GS.termsList(cat).map((t) => GS.Info.acc(t.id, e(t.title), e(t.sum), t.html)).join('')}${GS.Info.acc('t-privacy', '個人資料蒐集告知', '蒐集哪些資料、用在哪裡、存多久', GS.privacy())}</div>
   ${GS.api.isTest ? '' : '<p class="no-print" style="margin-top:16px"><button type="button" class="btn btn-ghost" onclick="window.print()">列印或另存 PDF</button></p>'}
 </section>`;

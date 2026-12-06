@@ -43,7 +43,7 @@
   const R = {
     qty(el) {
       const max = g('max_qty_per_order', 10);
-      el.innerHTML = `<div class="qty-row"><div class="stepper" role="group" aria-label="數量"><button type="button" data-q="-1" aria-label="少一條">−</button><output aria-live="polite">${st.items.length}</output><button type="button" data-q="1" aria-label="多一條">＋</button></div><span class="small muted">一筆最多 ${max} 條</span></div>`;
+      el.innerHTML = `<div class="qty-row"><div class="stepper" role="group" aria-label="數量"><button type="button" data-q="-1" aria-label="少一條">−</button><output aria-live="polite">${st.items.length}</output><button type="button" data-q="1" aria-label="多一條">＋</button></div></div>`;
       el.querySelector('[data-q="-1"]').disabled = st.items.length <= 1;
       el.querySelector('[data-q="1"]').disabled = st.items.length >= max;
       el.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => setQty(st.items.length + Number(b.dataset.q))));
@@ -52,7 +52,7 @@
       if (!memberOn()) { el.innerHTML = `<p class="small muted">這次不提供會員價，每條 ${GS.money(g('price_general', 390))}。</p>`; return; }
       if (st.delivery === 'ship') { el.innerHTML = `<p class="small muted">選 7-11 寄送的訂單不適用會員價，${st.items.length} 條都是 ${GS.money(g('price_general', 390))}。</p>`; return; }
       const est = estimate();
-      el.innerHTML = `<p class="small muted" style="margin-bottom:6px">有繳會費的話，填會員學號和姓名，那一條就是 ${GS.money(g('price_member', 340))}；沒填就是 ${GS.money(g('price_general', 390))}。</p>` + st.items.map((it, i) => `
+      el.innerHTML = `<p class="small muted" style="margin-bottom:6px">有繳會費的話填學號和姓名，那一條是 ${GS.money(g('price_member', 340))}。</p>` + st.items.map((it, i) => `
 <div class="scarf"><div class="scarf-h"><b>第 ${i + 1} 條</b><span class="pr" id="pr-${i}">${est.prices[i].member ? GS.money(est.prices[i].p) + '（會員價）' : GS.money(est.prices[i].p)}</span></div>
 <div class="row2"><div class="field"><label for="m-sid-${i}">會員學號<span class="opt">選填</span></label><input class="input" id="m-sid-${i}" data-i="${i}" data-k="sid" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${e(it.sid)}"></div>
 <div class="field"><label for="m-name-${i}">會員姓名<span class="opt">選填</span></label><input class="input" id="m-name-${i}" data-i="${i}" data-k="name" maxlength="20" autocomplete="off" value="${e(it.name)}"></div></div></div>`).join('');
@@ -64,8 +64,8 @@
     },
     delivery(el) {
       const fee = g('shipping_fee', 65), ct = C.content || {};
-      const pk = ct.pickup_info || `預計 ${cat ? GS.md(cat.pickup_from) : '2/15（一）'}起（下學期開學第一週），帶訂單頁的領取碼來拿。${memberOn() ? '會員價只限這個方式。' : ''}`;
-      const sp = ct.ship_info || `到貨後寒假寄出，一筆訂單一個包裹。${memberOn() ? '寄送一律一般價。' : ''}`;
+      const pk = ct.pickup_info || `預計 ${cat ? GS.md(cat.pickup_from) : '2/15（一）'}起，帶領取碼來拿。${memberOn() ? '會員價只限這個方式。' : ''}`;
+      const sp = ct.ship_info || `寒假寄出。${memberOn() ? '一律一般價。' : ''}`;
       el.innerHTML = `<fieldset class="tiles"><legend class="vh">怎麼拿到領巾</legend>
 ${g('pickup_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="delivery" value="pickup"${st.delivery === 'pickup' ? ' checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">${e(pk)}</span></label>`}
 ${g('ship_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="delivery" value="ship"${st.delivery === 'ship' ? ' checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(fee)}</span><span class="d">${e(sp)}</span></label>`}</fieldset>
@@ -79,17 +79,17 @@ ${g('ship_enabled', true) === false ? '' : `<label class="tile"><input type="rad
     },
     contact(el) {
       el.innerHTML = `<div class="field"><label for="b-name">訂購人姓名</label><input class="input" id="b-name" autocomplete="name" maxlength="30"></div>
-<div class="field"><label for="b-phone">手機</label><input class="input" id="b-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="12" placeholder="0912345678"><span class="hint">查訂單時要用</span></div>
-<div class="field"><label for="b-email">Email</label><input class="input" id="b-email" type="email" autocomplete="email" maxlength="120" spellcheck="false" placeholder="學號@g.nccu.edu.tw"><span class="hint">確認信和到貨通知會寄到這裡</span></div>`;
+<div class="field"><label for="b-phone">手機</label><input class="input" id="b-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="12" placeholder="0912345678"></div>
+<div class="field"><label for="b-email">Email</label><input class="input" id="b-email" type="email" autocomplete="email" maxlength="120" spellcheck="false" placeholder="學號@g.nccu.edu.tw"></div>`;
       bindFields(el);
     },
     pay(el) {
       const cs = cat && cat.cash_sessions ? cat.cash_sessions : [];
       const cash = cs.length ? cs.slice(0, 2).map((s) => `${GS.md(s.starts_at)} ${GS.time(s.starts_at)}–${GS.time(s.ends_at)}`).join('、') + (cs.length > 2 ? ' 等' : '') : '時段公布在學生會 IG';
       el.innerHTML = `<fieldset class="tiles"><legend class="vh">付款方式</legend>
-${g('transfer_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="pay" value="transfer"${st.pay === 'transfer' ? ' checked' : ''}><span class="t">轉帳</span><span class="p"></span><span class="d">送出後 ${g('transfer_hold_days', 3)} 天內，轉到學生會郵局帳戶。訂單頁會有轉帳碼。</span></label>`}
+${g('transfer_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="pay" value="transfer"${st.pay === 'transfer' ? ' checked' : ''}><span class="t">轉帳</span><span class="p"></span><span class="d">送出後 ${g('transfer_hold_days', 3)} 天內轉帳到學生會郵局帳戶。</span></label>`}
 ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="pay" value="cash"${st.pay === 'cash' ? ' checked' : ''}><span class="t">到辦公室付現金</span><span class="p"></span><span class="d">${e(cash)}，預購截止前付清。</span></label>`}</fieldset>
-<div class="field last5"${st.pay === 'transfer' ? '' : ' hidden'} style="margin-top:16px"><label for="b-last5">轉出帳號末五碼</label><input class="input" id="b-last5" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 個數字"><span class="hint">我們用末五碼和金額對帳。之後換帳戶轉，可以在訂單頁改。</span></div>`;
+<div class="field last5"${st.pay === 'transfer' ? '' : ' hidden'} style="margin-top:16px"><label for="b-last5">轉出帳號末五碼</label><input class="input" id="b-last5" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 個數字"><span class="hint">用來對帳</span></div>`;
       el.querySelectorAll('input[name=pay]').forEach((r) => r.addEventListener('change', () => { st.pay = r.value; el.querySelector('.last5').hidden = st.pay !== 'transfer'; changed(true); }));
       bindFields(el);
     },

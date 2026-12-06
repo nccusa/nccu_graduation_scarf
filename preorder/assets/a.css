@@ -1,5 +1,5 @@
 /* 版本 A：海報
-   版型延續畢業領巾實驗室：第一屏是「19／27」大數字海報，領巾跟著捲動轉一圈；
+   版型延續畢業領巾實驗室：第一屏是「19／27」大數字海報，背景整面是攝影棚，領巾跟著捲動落到假人台上；
    往下是兩欄的下單區（左邊示意圖固定、右邊三步表單），再往下是全部收起來的須知。 */
 
 /* ---------- 海報 ---------- */
@@ -16,18 +16,12 @@
 .mid .bar{grid-column:1/-1;height:14px;background:var(--ink);max-width:300px}
 .sa-cap{display:flex;gap:10px;align-items:flex-start}
 .sa-cap img{height:30px;width:auto;flex:none}
-.stage{position:absolute;z-index:2;inset:0;pointer-events:none}
-.film{position:absolute;left:50%;top:calc(var(--t,180px) + 6px);height:max(180px,calc(var(--region,400px) - 12px));max-height:760px;aspect-ratio:1100/1300;max-width:min(100%,var(--fw,100%));transform:translateX(-50%)}
-.film canvas{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:multiply}
-.hprog{position:absolute;z-index:4;left:50%;bottom:24px;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;pointer-events:none;transition:opacity var(--mid)}
-.hprog span:first-child{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--ink-2);white-space:nowrap}
-.hp-bar{position:relative;width:132px;height:3px;border-radius:3px;background:#E3E5EA;overflow:hidden}
-.hp-bar i{position:absolute;inset:0;background:var(--navy);transform-origin:left;transform:scaleX(0)}
-.hero.done .hprog{display:none}
-.colorcard{position:absolute;z-index:3;right:var(--pad);top:calc(var(--t,180px) + 4px);display:grid;gap:2px;opacity:0;transition:opacity var(--mid);text-align:right;background:#fff;border-radius:12px;padding:10px 14px}
-.colorcard .ix{font-size:13px;font-weight:600}
-.colorcard .nm{font-weight:900;font-size:clamp(28px,3.4vw,46px);line-height:1.1}
-.colorcard .pt{font-size:13px;color:var(--muted)}
+.stage{position:absolute;z-index:0;inset:0;pointer-events:none;background:#E9E7E3}
+.film{position:absolute;inset:0}
+.film canvas{position:absolute;inset:0;width:100%;height:100%}
+/* 攝影棚底部接到下面的白色頁面 */
+.pin::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:26%;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,.55) 55%,#fff);pointer-events:none}
+.pin-in{z-index:2}
 .botrow{position:absolute;z-index:3;left:var(--pad);right:var(--pad);bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
 .hleft{display:grid;gap:16px;align-content:end;max-width:30em}
 .hleft .lede{font-size:15.5px;line-height:1.75;max-width:22em}
@@ -36,13 +30,16 @@
 .m-cap{display:none;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
 .m-cap img{height:22px;width:auto}
 .hcta{display:flex;flex-wrap:wrap;gap:10px 12px}
-.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;justify-self:end;width:min(100%,400px);margin:0;padding-right:clamp(0px,6vw,96px)}
+.meta{position:relative;z-index:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;justify-self:end;width:min(100%,400px);margin:0;padding-right:clamp(0px,6vw,96px)}
+/* 右下的價格壓在燈架上不好讀：後面墊一層很淡、沒有邊的白光，看起來像地板反光 */
+.meta::before{content:"";position:absolute;z-index:-1;inset:-70px -40px -40px -80px;background:radial-gradient(closest-side,rgba(255,255,255,.9),rgba(255,255,255,.7) 50%,rgba(255,255,255,0));pointer-events:none}
 .meta dt{font-size:12.5px;color:var(--muted)}
 .meta dd{margin:0;font:800 22px/1.2 var(--grot);letter-spacing:-.01em}
 .meta dd small{font:400 13px var(--sans);color:var(--muted);margin-left:4px}
 .m-prog{grid-column:1/-1;padding-top:2px}
 .h-prog{display:none;max-width:22em}
-@media (max-width:899px){
+@media (max-width:899px),(max-aspect-ratio:13/10){
+  .hero{background:#fff}
   .toprow{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
   .mid{display:none}
   .m-cap{display:flex!important}
@@ -51,9 +48,10 @@
   .botrow{grid-template-columns:minmax(0,1fr);bottom:18px}
   .meta{display:none}
   .h-prog:not([hidden]){display:block}
-  .hprog{display:none}
-  .colorcard{right:var(--pad);padding:6px 10px}
-  .colorcard .nm{font-size:24px}
+  /* 攝影棚只佔上面，往下淡到白色，文字在白色上 */
+  .film{bottom:var(--fb,40%);-webkit-mask-image:linear-gradient(#000 74%,transparent);mask-image:linear-gradient(#000 74%,transparent)}
+  .pin::after{display:none}
+  .stage{background:none}
 }
 
 /* ---------- 下單區 ---------- */
@@ -104,5 +102,5 @@
   .meta{gap:8px 28px}
   .meta dd{font-size:19px}
 }
-/* 900～1099px：下方兩欄會擠到中間，捲動提示改放左上 */
-@media (min-width:900px) and (max-width:1099px){.hprog{left:var(--pad);bottom:auto;top:calc(var(--t,180px) + 4px);transform:none;justify-items:start}.mid{grid-template-columns:minmax(0,1fr);gap:8px}}
+/* 900～1099px：學生會名稱和截止時間改成上下排 */
+@media (min-width:900px) and (max-width:1099px){.mid{grid-template-columns:minmax(0,1fr);gap:8px}}

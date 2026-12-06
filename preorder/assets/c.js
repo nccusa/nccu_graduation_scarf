@@ -5,13 +5,8 @@
   const sv = C.survey;
 
   // ---------- 開場（和版本 B 同一段）----------
-  const CAPS = ['', '左邊英文圓形校徽，右邊書法校名', `${sv.responses.toLocaleString('en-US')} 份問卷選出的這一條，開放預購`];
   GS.Intro.auto({
     overlay: $('#intro'), box: $('#ifilm'), base: 'assets/',
-    onFrame(s, p) {
-      $('#icap').textContent = CAPS[s.stage];
-      $('#ibar').style.transform = `scaleX(${p.toFixed(3)})`;
-    },
   });
 
   // ---------- 圖片 ----------
@@ -80,7 +75,7 @@
     $('#r-pick').textContent = `預計 ${GS.md(cat.pickup_from)}起到學生會辦公室，免運費`;
     $('#r-ship').textContent = `寒假 7-11 店到店，每筆 ＋${GS.money(cat.shipping_fee)}，一律一般價`;
     $('#r-th').textContent = `滿 ${cat.threshold} 條才製作，沒滿全額退款`;
-    GS.progress($('#g-prog'), cat);
+    GS.progress($('#g-prog'), cat, { note: false });
     GS.Info.faq($('#faq'), cat); GS.Info.timeline($('#timeline'), cat); GS.Info.terms($('#terms'), cat);
     if (!cat.is_open) { const c = $('#closed'); c.textContent = O.closedText(); c.hidden = false; $('#buy').disabled = true; $('#buy').textContent = cat.closed ? '預購已截止' : '預購還沒開始'; }
   }).catch((x) => {

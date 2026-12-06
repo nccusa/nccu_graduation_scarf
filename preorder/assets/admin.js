@@ -578,9 +578,9 @@ ${field('m-bn', '銀行', inp('m-bn', s.bank_name, 'maxlength="40"'))}${field('m
 ${field('m-an', '帳號', inp('m-an', s.account_no, 'maxlength="20" inputmode="numeric" autocomplete="off"'), '郵局 14 碼，只填數字')}${field('m-am', '戶名', inp('m-am', s.account_name, 'maxlength="60"'))}</div>
 ${field('m-ci', '聯絡方式（顯示在頁面）', inp('m-ci', s.contact_info, 'maxlength="200"'))}</div>
 <div class="cardx"><h3>領取</h3><div class="grid2">${field('m-pf', '開始領取日', `<input class="input" id="m-pf" type="date" value="${e(s.pickup_from || '')}">`)}<div></div></div>
-${field('m-pi', '領取方式的說明（下單頁）', area('m-pi', ct.pickup_info, `rows="2" maxlength="500" placeholder="留空就用預設：預計 2/15（一）起（下學期開學第一週），帶訂單頁的領取碼來拿。"`), '時間、地點有變就改這裡')}</div>
+${field('m-pi', '領取方式的說明（下單頁）', area('m-pi', ct.pickup_info, `rows="2" maxlength="500" placeholder="留空就用預設：預計 2/15（一）起，帶領取碼來拿。"`), '時間、地點有變就改這裡')}</div>
 <div class="cardx"><h3>寄送</h3><div class="grid2">${field('m-sd', '寄送資料確認截止日', `<input class="input" id="m-sd" type="date" value="${e(s.ship_info_deadline || '')}">`, '這天之後同學不能自己改門市')}${field('m-dp', '個資刪除期限', `<input class="input" id="m-dp" type="date" value="${e(s.data_purge_by || '')}">`)}</div>
-${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_info, 'rows="2" maxlength="500" placeholder="留空就用預設：到貨後寒假寄出，一筆訂單一個包裹。"'))}</div>
+${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_info, 'rows="2" maxlength="500" placeholder="留空就用預設：寒假寄出。"'))}</div>
 <p class="small muted">現金繳費時段在<a href="#cash">「現金」</a>設定。</p>
 <div class="savebar"><span class="msg" id="m-msg"></span><button type="button" class="btn-s" id="m-save">儲存</button></div>`;
     $('#m-save').addEventListener('click', async (ev) => {

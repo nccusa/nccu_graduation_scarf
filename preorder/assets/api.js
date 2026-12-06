@@ -40,11 +40,12 @@
     gs_get_catalog: [], gs_create_order: ['p jsonb', 'p_client jsonb'], gs_get_order: ['p_token text'],
     gs_find_orders: ['p_phone text', 'p_email text'], gs_cancel_order: ['p_token text'],
     gs_update_delivery: ['p_token text', 'p jsonb'], gs_report_transfer: ['p_token text', 'p jsonb'], gs_test_pay: ['p_token text'],
+    gs_update_email: ['p_token text', 'p_email text'],
     // 後台
     gs_admin_whoami: [], gs_admin_overview: [], gs_admin_get_settings: [], gs_admin_update_settings: ['p jsonb', 'p_reason text'],
     gs_admin_update_content: ['p jsonb', 'p_reason text'], gs_admin_list_orders: ['p jsonb'], gs_admin_order_detail: ['p_order_no text'],
     gs_admin_update_order: ['p_order_no text', 'p jsonb', 'p_reason text'], gs_admin_pickup: ['p_order_no text', 'p_note text'],
-    gs_admin_export: ['p jsonb'], gs_admin_cash_sessions: [], gs_admin_save_cash_session: ['p jsonb', 'p_reason text'],
+    gs_admin_export: ['p jsonb'], gs_admin_export_711: ['p jsonb'], gs_admin_mark_labeled: ['p_order_nos text[]', 'p_reason text'], gs_admin_cash_sessions: [], gs_admin_save_cash_session: ['p jsonb', 'p_reason text'],
     gs_admin_cash_pay: ['p_order_no text', 'p_note text'], gs_admin_import_bank: ['p jsonb', 'p_reason text'], gs_admin_bank_list: ['p jsonb'],
     gs_admin_bank_confirm: ['p_txn uuid', 'p_order_no text', 'p_reason text'], gs_admin_bank_ignore: ['p_txn uuid', 'p_reason text'],
     gs_admin_staff: [], gs_admin_set_staff: ['p_user uuid', 'p_role text', 'p_name text', 'p_reason text'], gs_admin_audit: ['p jsonb'],
@@ -55,7 +56,7 @@
   };
   // 測試環境的後台身分（90_test_seed.sql 建的「測試管理員」）
   const TEST_ADMIN = '00000000-0000-4000-8000-00000000a001';
-  const TEST_DB = 'idb://gs-preorder-test-v7';
+  const TEST_DB = 'idb://gs-preorder-test-v8';
   let dbPromise = null;
   // PGlite 的程式和資料都放在網站自己的資料夾。pglite.data 包在 pglite-data.wasm 的自訂區段裡
   //（預覽頁不服務 .data 副檔名，見 tools/pack_data_wasm.py），這裡取回來交給 PGlite。
@@ -105,7 +106,8 @@
       sig.forEach((s) => {
         const [arg, type] = s.split(' ');
         if (args && args[arg] !== undefined) {
-          params.push(type === 'jsonb' ? JSON.stringify(args[arg]) : args[arg]);
+          const v = args[arg];
+          params.push(type === 'jsonb' ? JSON.stringify(v) : type.endsWith('[]') && Array.isArray(v) ? '{' + v.map((x) => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + '}' : v);
           parts.push(`${arg} => $${params.length}::${type}`);
         }
       });
@@ -144,6 +146,7 @@
     cancelOrder: (token) => B.rpc('gs_cancel_order', { p_token: token }),
     updateDelivery: (token, p) => B.rpc('gs_update_delivery', { p_token: token, p }),
     reportTransfer: (token, p) => B.rpc('gs_report_transfer', { p_token: token, p }),
+    updateEmail: (token, email) => B.rpc('gs_update_email', { p_token: token, p_email: email }),
     testPay: (token) => B.rpc('gs_test_pay', { p_token: token }),
     resetTest,
     // 後台：以登入的工作人員身分呼叫（測試環境一律是「測試管理員」）

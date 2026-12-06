@@ -60,13 +60,38 @@
 @media (max-width:899px){.sec-head{grid-template-columns:minmax(0,1fr)}}
 .studio{padding-top:clamp(48px,7vw,96px);padding-bottom:clamp(40px,6vw,80px)}
 .studio-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:56px;align-items:start}
-.look{position:sticky;top:24px;display:grid;gap:14px}
-.crops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.crops .fig{aspect-ratio:1}
-.crops img{width:100%;height:100%;object-fit:cover}
+/* 左邊固定的「你的訂單」：小圖＋預估金額 */
+.look{position:sticky;top:24px;display:grid;gap:16px;max-width:380px}
+.look .mini{display:flex;gap:14px;align-items:center}
+.look .mini img{width:96px;height:96px;border-radius:12px;background:var(--paper);object-fit:cover;flex:none}
+.look .mini b{display:block;font-size:17px;margin-bottom:2px}
 @media (max-width:899px){
   .studio-grid{grid-template-columns:minmax(0,1fr);gap:28px}
   .look{display:none}
+}
+
+/* ---------- 商品：開場之後的近拍圖庫 ---------- */
+.prod{padding-top:clamp(40px,6vw,88px)}
+.prod-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:start}
+.gal-main{aspect-ratio:1}
+.gal-main img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:flex;gap:10px;margin-top:12px;overflow-x:auto;padding:2px}
+.thumbs button{flex:none;width:76px;height:76px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;cursor:pointer}
+.thumbs button[aria-selected=true]{border:2px solid var(--navy)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.prod-info{position:sticky;top:24px;display:grid;gap:14px}
+.prod-info .h2{font-size:clamp(28px,3.4vw,42px);font-weight:900;line-height:1.15}
+.price2{display:grid;gap:12px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.price2>div{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 14px;align-items:baseline}
+.price2 .lab{font-size:14px;color:var(--muted);min-width:3.5em}
+.price2 b{font:800 26px/1 var(--grot)}
+.price2 .note{font-size:13.5px;color:var(--muted);line-height:1.55}
+.prod-info .btn{justify-self:start}
+@media (max-width:899px){
+  .prod-grid{grid-template-columns:minmax(0,1fr)}
+  .prod-info{position:static}
+  .price2>div{grid-template-columns:auto auto;}
+  .price2 .note{grid-column:1/-1}
 }
 .grp{padding:26px 0;border-top:1px solid var(--line)}
 .grp:first-of-type{border-top:0;padding-top:0}
@@ -104,3 +129,4 @@
 }
 /* 900～1099px：學生會名稱和截止時間改成上下排 */
 @media (min-width:900px) and (max-width:1099px){.mid{grid-template-columns:minmax(0,1fr);gap:8px}}
+.mp-n{font-size:13px;color:var(--muted)}

@@ -1,4 +1,4 @@
-// 開場動畫：學生會自己的 Blender 模型（v40 落台動畫）放進攝影棚重新渲染（v46）；
+// 開場動畫：學生會自己的 Blender 模型（v40 落台動畫）放進攝影棚重新渲染（v47）；
 // 領巾從上方飄下來落到假人台上，鏡頭從背面繞到正面，再推近到軀幹。只有定案的款式：品牌藍底、白色刺繡、左邊英文圓形校徽、右邊直式書法校名。
 // 畫面整面鋪滿（像照片當背景），不淡邊：寬畫面用橫幅那一套，手機和接近正方形的畫面用正中間裁出的直式那一套。
 // 兩種播法：'scroll' 跟著捲動播（像畢業領巾實驗室），'auto' 自動播一次（約 3 秒，可以跳過）。
@@ -6,7 +6,7 @@
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
-  const KEY = 'gs_intro_v46', NF = 72;
+  const KEY = 'gs_intro_v47', NF = 72;
   const SETS = { wide: { dir: 'intro/', w: 1920, h: 1080 }, tall: { dir: 'intro/m/', w: 1100, h: 1300 } };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -14,7 +14,7 @@
   const store = () => { for (const k of ['localStorage', 'sessionStorage']) { try { const s = window[k]; s.setItem('gs_t', '1'); s.removeItem('gs_t'); return s; } catch (e) { /* 換下一個 */ } } return null; };
   const seen = () => { const s = store(); return !!s && s.getItem(KEY) === '1'; };
   const markSeen = () => { const s = store(); if (s) s.setItem(KEY, '1'); };
-  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
+  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
   function loadImg(src) { return new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
   // 寬於 5:4 用橫幅，否則用直式
   const pick = (w, h) => (w / Math.max(1, h) > 1.25 ? 'wide' : 'tall');

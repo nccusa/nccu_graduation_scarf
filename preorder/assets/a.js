@@ -23,6 +23,13 @@
   };
   fit(); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
 
+  // ---------- 商品圖庫：正面、兩側近看、攝影棚 ----------
+  GS.$$('.thumbs button').forEach((b) => b.addEventListener('click', () => {
+    GS.$$('.thumbs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    const img = $('#gimg'); img.src = b.dataset.src; img.alt = b.dataset.alt; $('#gcap').textContent = b.dataset.cap;
+  }));
+  $('#cta2').addEventListener('click', () => GS.Intro.markSeen());
+
   // ---------- 下單 ----------
   O.onChange((x) => { $('#mb-amt').textContent = GS.money(x.total); $('#mb-note').textContent = `預估・${x.qty} 條`; });
   O.init().then((cat) => {
@@ -30,6 +37,9 @@
     $('#h-close-m').textContent = cat.preorder_close_at ? GS.md(cat.preorder_close_at) + ' ' + GS.time(cat.preorder_close_at) : '待公布';
     $('#m-mem').textContent = $('#mp-mem').textContent = GS.money(cat.price_member); $('#m-gen').textContent = $('#mp-gen').textContent = GS.money(cat.price_general);
     $('#m-pick').textContent = GS.md(cat.pickup_from).replace(/（.）/, '') + ' 起';
+    $('#pp-mem').textContent = GS.money(cat.price_member); $('#pp-gen').textContent = GS.money(cat.price_general); $('#pp-fee').textContent = GS.money(cat.shipping_fee);
+    $('#p-close').textContent = cat.preorder_close_at ? `預購到 ${GS.dt(cat.preorder_close_at)}` : '預購中';
+    if (cat.member_price_enabled === false) GS.$$('.member-only').forEach((x) => { x.hidden = true; });
     $('#m-ship').innerHTML = '+' + GS.money(cat.shipping_fee) + '<small>每筆</small>';
     GS.Info.faq($('#faq'), cat); GS.Info.timeline($('#timeline'), cat); GS.Info.terms($('#terms'), cat);
     GS.progress($('#m-prog'), cat); GS.progress($('#h-prog'), cat); fit();

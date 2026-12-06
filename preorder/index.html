@@ -8,12 +8,12 @@
 <title>政大美式畢業領巾預購｜政大學生會</title>
 <meta name="description" content="政大學生會的美式畢業領巾開放預購：品牌藍底、白色刺繡，會員價 340 元。">
 <link rel="icon" href="assets/sa-mark.svg">
-<link rel="preload" href="assets/fonts/sans-400.woff2?v=8" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/sans-900.woff2?v=8" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/grot-800.woff2?v=8" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-400.woff2?v=9" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-900.woff2?v=9" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/grot-800.woff2?v=9" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/intro/f00.webp" as="image">
-<link rel="stylesheet" href="assets/base.css?v=20261207a">
-<link rel="stylesheet" href="assets/a.css?v=20261207a">
+<link rel="stylesheet" href="assets/base.css?v=20261207b">
+<link rel="stylesheet" href="assets/a.css?v=20261207b">
 <style>html.fonts-wait body{animation:gsShow 0s 2.4s forwards}@keyframes gsShow{to{visibility:visible}}</style>
 </head>
 <body>
@@ -37,12 +37,12 @@
           <p class="m-cap"><img src="assets/sa-mark.svg" alt="" width="22" height="22"><span id="m-cap-t">國立政治大學學生會・預購到 <span id="h-close-m">12/28 23:59</span></span></p>
           <h1 class="h1"><span data-c="title">政大美式畢業領巾</span><br>開放預購</h1>
           <p class="lede" id="h-lede"></p>
-          <p class="m-price">會員價 <b id="mp-mem">$340</b>　一般價 <b id="mp-gen">$390</b></p>
+          <p class="m-price"><span class="member-only">會員價 <b id="mp-mem">$340</b><span class="mp-n">（每人 1 條、辦公室領）</span>　</span>一般價 <b id="mp-gen">$390</b></p>
           <div class="h-prog" id="h-prog" hidden></div>
           <div class="hcta"><a class="btn btn-primary" href="#order" id="cta">預購領巾<span class="arr" aria-hidden="true">→</span></a><a class="btn btn-ghost" href="order.html">查訂單</a></div>
         </div>
         <dl class="meta">
-          <div><dt>會員價</dt><dd id="m-mem">$340</dd></div>
+          <div class="member-only"><dt>會員價・限辦公室領</dt><dd><span id="m-mem">$340</span><small>每人 1 條</small></dd></div>
           <div><dt>一般價</dt><dd id="m-gen">$390</dd></div>
           <div><dt>辦公室領取</dt><dd id="m-pick">2/15 起</dd></div>
           <div><dt>7-11 寄送</dt><dd id="m-ship">+$65<small>每筆</small></dd></div>
@@ -54,18 +54,39 @@
 </section>
 
 <main id="main">
+  <section class="prod wrap" id="product" aria-labelledby="h-prod">
+    <div class="prod-grid">
+      <div class="gal">
+        <figure class="fig gal-main" id="gmain"><img id="gimg" data-img="still" src="assets/img/still.webp" width="1100" height="1100" alt="品牌藍底的政大美式畢業領巾示意圖，左邊白色英文圓形校徽，右邊白色直式書法校名"><figcaption id="gcap">示意圖</figcaption></figure>
+        <div class="thumbs" role="tablist" aria-label="領巾圖片">
+          <button type="button" role="tab" aria-selected="true" data-img-src="still" data-src="assets/img/still.webp" data-cap="示意圖" data-alt="品牌藍底的政大美式畢業領巾示意圖"><img data-img="still" src="assets/img/still-640.webp" alt="正面" width="76" height="76"></button>
+          <button type="button" role="tab" aria-selected="false" data-img-src="emblem" data-src="assets/img/close-emblem.webp" data-cap="左側：英文圓形校徽（示意）" data-alt="左側英文圓形校徽近看"><img data-img="emblem" src="assets/img/close-emblem.webp" alt="左側校徽" width="76" height="76" loading="lazy"></button>
+          <button type="button" role="tab" aria-selected="false" data-img-src="name" data-src="assets/img/close-name.webp" data-cap="右側：直式書法校名（示意）" data-alt="右側書法校名近看"><img data-img="name" src="assets/img/close-name.webp" alt="右側校名" width="76" height="76" loading="lazy"></button>
+          <button type="button" role="tab" aria-selected="false" data-img-src="studio" data-src="assets/img/studio.webp" data-cap="3D 示意圖：披在假人台上" data-alt="品牌藍領巾披在假人台上的 3D 示意圖"><img data-img="studio" src="assets/img/studio-sm.webp" alt="3D 示意" width="76" height="76" loading="lazy"></button>
+        </div>
+      </div>
+      <div class="prod-info">
+        <p class="small muted" id="p-close">預購中</p>
+        <h2 class="h2" id="h-prod" data-c="title">政大美式畢業領巾</h2>
+        <p class="lede" id="p-lede">品牌藍底、白色刺繡，左邊英文圓形校徽、右邊直式書法校名。</p>
+        <div class="price2">
+          <div class="member-only"><span class="lab">會員價</span><b class="num" id="pp-mem">$340</b><span class="note">有繳學生會會費，每人 1 條，限到學生會辦公室領</span></div>
+          <div><span class="lab">一般價</span><b class="num" id="pp-gen">$390</b><span class="note">其他每一條；7-11 寄送一律一般價，每筆另加運費 <span id="pp-fee">$65</span></span></div>
+        </div>
+        <div id="specs"></div>
+        <a class="btn btn-primary" href="#order" id="cta2">填寫預購<span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
   <section class="studio wrap" id="order" aria-labelledby="h-order" data-inapp>
     <div class="sec-head">
       <h2 class="h2" id="h-order">預購</h2>
     </div>
     <div class="studio-grid">
-      <aside class="look" aria-label="領巾示意圖">
-        <figure class="fig main"><img data-img="still" src="assets/img/still.webp" width="1100" height="1100" alt="品牌藍底的政大美式畢業領巾示意圖，左邊白色英文圓形校徽，右邊白色直式書法校名"><figcaption>示意圖</figcaption></figure>
-        <div class="crops">
-          <figure class="fig"><img data-img="emblem" src="assets/img/close-emblem.webp" width="640" height="640" alt="左側英文圓形校徽近看" loading="lazy"></figure>
-          <figure class="fig"><img data-img="name" src="assets/img/close-name.webp" width="640" height="640" alt="右側直式書法校名近看" loading="lazy"></figure>
-        </div>
-        <div id="specs"></div>
+      <aside class="look" aria-label="你的訂單">
+        <div class="mini"><img data-img="still" src="assets/img/still-640.webp" width="96" height="96" alt=""><span><b data-c="title">政大美式畢業領巾</b><span class="small muted">示意圖</span></span></div>
+        <div data-block="total"></div>
       </aside>
       <form class="form" id="form" novalidate>
         <p class="lede" id="closed" hidden></p>
@@ -99,12 +120,12 @@
   <div class="sheet-f"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" data-close>回去修改</button><button type="button" class="btn btn-primary" style="flex:1" id="send">送出訂單</button></div></div>
 </dialog>
 
-<script src="assets/config.js?v=20261207a"></script>
-<script src="assets/api.js?v=20261207a"></script>
-<script src="assets/common.js?v=20261207a"></script>
-<script src="assets/info.js?v=20261207a"></script>
-<script src="assets/core.js?v=20261207a"></script>
-<script src="assets/intro.js?v=20261207a"></script>
-<script src="assets/a.js?v=20261207a"></script>
+<script src="assets/config.js?v=20261207b"></script>
+<script src="assets/api.js?v=20261207b"></script>
+<script src="assets/common.js?v=20261207b"></script>
+<script src="assets/info.js?v=20261207b"></script>
+<script src="assets/core.js?v=20261207b"></script>
+<script src="assets/intro.js?v=20261207b"></script>
+<script src="assets/a.js?v=20261207b"></script>
 </body>
 </html>

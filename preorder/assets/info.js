@@ -14,7 +14,7 @@
     return [
       ['只有這一款嗎？', `對，第一批只做這一款：品牌藍底、白色刺繡，左邊英文圓形校徽，右邊直式書法校名。畢業領巾實驗室 ${sv.responses.toLocaleString('en-US')} 份問卷裡，${sv.navyPct}% 選了品牌藍。`],
       ['會員價怎麼算？', `這學期有繳學生會會費的同學是會員，每個會員學號可以用 ${money(m)} 買 1 條，第 2 條起 ${money(g)}。會員價只限到辦公室領取，領的時候會看學生證；選寄送的一律 ${money(g)}。`],
-      ['可以幫同學一起買嗎？', '可以。每一條都能填一組會員學號和姓名，比對成功、這個學號也還沒用過，那一條就是會員價。比對不到會先算一般價，私訊學生會，我們確認後幫你改。'],
+      ['可以幫同學一起買嗎？', '可以，一筆要買幾條都行。有繳會費的同學，每多填一位會員的學號和姓名，就多一條會員價（同一個學號只能用一次）。比對不到會先算一般價，私訊學生會，我們確認後幫你改。'],
       ['怎麼付款？', `轉帳到學生會郵局帳戶，或到辦公室付現金。轉帳的話，送出後訂單頁就有轉帳碼和帳號，備註填訂單編號後 6 碼；我們 ${v(cat, 'confirm_workdays', 3)} 個工作天內對帳，對完訂單頁會出現領取碼。不收信用卡和 LINE Pay。`],
       ['什麼時候拿得到？', `到辦公室領取預計 ${cat ? GS.date(cat.pickup_from) : '2027 年 2 月 15 日'}（下學期開學第一週）起；選 7-11 寄送的，到貨後寒假寄出，每筆運費 ${money(f)}。時間有變會先寄信通知。`],
       [`沒有滿 ${th} 條會怎樣？`, '這次預購就不成立，已付款的全額退款（含運費），結果會公布在學生會 IG 和訂單頁。'],
@@ -63,7 +63,7 @@
       el.innerHTML = `<div class="in">
 <div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div>
 <p>代表人 ${T(S.representative)}・地址 ${T(S.address, '會辦搬遷中，確定後公布')}・電話 ${T(S.phone)}<br>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p>
-<p>${C.content && C.content.image_disclosure ? e(C.content.image_disclosure) : '政大校徽和校名依學校授權使用。頁面上的領巾圖是示意圖：平面圖沿用畢業領巾實驗室的設計稿，3D 圖是學生會用 Blender 建模、打光後渲染，過程中請 AI 助理 Claude 協助操作，會長逐版審閱。'}</p>${C.content && C.content.footer_note ? `<p>${e(C.content.footer_note)}</p>` : ''}</div>`;
+<p>${C.content && C.content.image_disclosure ? e(C.content.image_disclosure) : '政大校徽和校名依學校授權使用；頁面上的領巾圖都是示意圖。'}</p>${C.content && C.content.footer_note ? `<p>${e(C.content.footer_note)}</p>` : ''}</div>`;
     },
     // 「預購須知・某一節」的連結：打開那一節並捲過去
     openTerm(id) {

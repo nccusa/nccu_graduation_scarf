@@ -134,7 +134,10 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     ${o.paid_amount ? `<li><span>已付款</span><span class="num">${GS.money(o.paid_amount)}</span></li>` : ''}
   </ul>
   <dl class="sum" style="margin-top:18px">
-    <dt>訂購人</dt><dd>${e(o.buyer_name)}、${e(o.phone)}、${e(o.email)}</dd>
+    <dt>訂購人</dt><dd>${e(o.buyer_name)}、${e(o.phone)}</dd>
+    <dt>Email</dt><dd><span id="em-now">${e(o.email)}</span>${['pending', 'reported', 'paid'].includes(o.status) ? ` <button type="button" class="linkbtn small" id="em-edit">打錯了，改 Email</button>
+      <form id="em-form" hidden novalidate style="margin-top:8px"><div class="field"><label for="em-in" class="vh">新的 Email</label><input class="input" id="em-in" type="email" autocomplete="email" maxlength="120" spellcheck="false" value="${e(o.email)}"><span class="hint" id="em-tip" hidden></span><span class="err" id="em-err" hidden></span></div>
+      <div class="actrow"><button type="submit" class="btn btn-primary btn-sm">儲存</button><button type="button" class="btn btn-ghost btn-sm" id="em-cancel">不改了</button></div></form>` : ''}</dd>
     <dt>領取方式</dt><dd>${o.delivery === 'ship' && o.shipment ? `7-11 寄送：${e(o.shipment.store_name)}（${e(o.shipment.store_id)}），收件人 ${e(o.shipment.recipient_name)} ${e(o.shipment.recipient_phone)}` : '學生會辦公室領取'}</dd>
     <dt>付款方式</dt><dd>${o.payment_method === 'cash' ? '現金' : o.payment_method === 'transfer' ? '轉帳' : '不用付款'}</dd>
     <dt>下單時間</dt><dd>${GS.dt(o.created_at)}</dd>
@@ -202,6 +205,18 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
         if (dv === 'ship') p.shipment = { recipient_name: $('#c-rn').value, recipient_phone: $('#c-rp').value, store_id: $('#c-sid').value, store_name: $('#c-sn').value };
         try { render(await GS.api.updateDelivery(token, p)); }
         catch (err) { const er = $('#chg-err'); er.textContent = err.message; er.hidden = false; }
+      });
+    }
+    const ee = $('#em-edit'), ef = $('#em-form');
+    if (ee && ef) {
+      ee.addEventListener('click', () => { ef.hidden = false; ee.hidden = true; $('#em-in').focus(); });
+      $('#em-cancel').addEventListener('click', () => { ef.hidden = true; ee.hidden = false; });
+      GS.watchEmail($('#em-in'), $('#em-tip'));
+      ef.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const v = GS.cleanEmail($('#em-in').value), c = GS.emailCheck(v), er = $('#em-err');
+        if (!v || c.block) { er.textContent = c.msg || '請填 Email'; er.hidden = false; return; }
+        try { render(await GS.api.updateEmail(token, v)); } catch (err) { er.textContent = err.message; er.hidden = false; }
       });
     }
     const cb = $('#cancel');

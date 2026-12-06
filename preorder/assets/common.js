@@ -52,6 +52,105 @@
   GS.nl2p = (t) => String(t || '').split(/\n{2,}/).map((p) => `<p>${GS.esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 
   // 後台改的頁面內容：商品、賣方、待補資訊、調查數字、圖片、標題、公告
+  // ---------- Email 打錯偵測 ----------
+  // 1. 常見的網域打錯（和伺服器的清單一樣，打到這些一定擋下來）
+  // 2. 和常用信箱只差一兩個字的，提示「是不是 ○○」，按一下就改好
+  // 3. 政大信箱的學號不是 9 碼時提醒
+  // 4. 其他網域：問 Cloudflare 的公開 DNS 這個網域收不收得到信（只送 @ 後面的網域，不送整個 Email）；查不到就擋下來
+  const MAIL_DOMAINS = ['gmail.com', 'g.nccu.edu.tw', 'nccu.edu.tw', 'yahoo.com.tw', 'yahoo.com', 'hotmail.com', 'hotmail.com.tw', 'outlook.com', 'icloud.com', 'msn.com', 'live.com', 'me.com', 'livemail.tw', 'proton.me', 'protonmail.com', 'pchome.com.tw', 'kimo.com'];
+  const MAIL_BAD = { 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.cm': 'gmail.com', 'gmail.om': 'gmail.com', 'gmail.cpm': 'gmail.com', 'gmail.cim': 'gmail.com', 'gmail.comm': 'gmail.com', 'gmail.com.tw': 'gmail.com', 'gamil.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.coom': 'gmail.com', 'gmil.com': 'gmail.com',
+    'nccu.g.edu.tw': 'g.nccu.edu.tw', 'g.ncc.edu.tw': 'g.nccu.edu.tw', 'g.nccu.wdu.tw': 'g.nccu.edu.tw', 'g.nccu.edu.com': 'g.nccu.edu.tw', 'g.nccu.edu': 'g.nccu.edu.tw', 'g.nccu.edu.t': 'g.nccu.edu.tw', 'gnccu.edu.tw': 'g.nccu.edu.tw', 'g.nccu.edu.tww': 'g.nccu.edu.tw', 'g.nccu.eud.tw': 'g.nccu.edu.tw', 'g.nccu.ed.tw': 'g.nccu.edu.tw', 'g.nccu.tw': 'g.nccu.edu.tw', 'nccu.edu.com': 'nccu.edu.tw',
+    'yahoo.con': 'yahoo.com', 'yahoo.com.tww': 'yahoo.com.tw', 'yaho.com.tw': 'yahoo.com.tw', 'yahoo.com.t': 'yahoo.com.tw', 'hotmail.con': 'hotmail.com', 'hotmial.com': 'hotmail.com', 'outlook.con': 'outlook.com', 'icloud.con': 'icloud.com', 'iclould.com': 'icloud.com' };
+  const deadDomains = new Set(), okDomains = new Set(MAIL_DOMAINS);
+  function editDist(a, b) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i].concat(Array(b.length).fill(0)));
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  GS.cleanEmail = (raw) => String(raw || '').normalize('NFKC').replace(/\s+/g, '').replace(/[。．]/g, '.');
+  // 回傳 {block, warn, msg, fix}；block 代表一定要改才能送出
+  GS.emailCheck = (raw) => {
+    const v = GS.cleanEmail(raw);
+    if (!v) return {};
+    const at = v.lastIndexOf('@');
+    if (at < 1 || v.indexOf('@') !== at) return { block: true, msg: 'Email 要有一個 @，例如 學號@g.nccu.edu.tw' };
+    const local = v.slice(0, at), dom = v.slice(at + 1).toLowerCase();
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(dom)) return { block: true, msg: 'Email 的 @ 後面好像不完整，再看一次' };
+    if (MAIL_BAD[dom]) return { block: true, fix: `${local}@${MAIL_BAD[dom]}`, msg: `@ 後面打錯了，應該是 ${MAIL_BAD[dom]}` };
+    if (deadDomains.has(dom)) return { block: true, msg: `查不到「${dom}」這個信箱網域，寄不到信，請再檢查一次` };
+    if (okDomains.has(dom)) {
+      if (/nccu\.edu\.tw$/.test(dom) && /^\d+$/.test(local) && local.length !== 9) return { warn: true, msg: `政大學號是 9 碼，這裡是 ${local.length} 碼，再看一次？` };
+      return { ok: true };
+    }
+    let best = '', bd = 9;
+    MAIL_DOMAINS.forEach((d) => { const x = editDist(dom, d); if (x < bd) { bd = x; best = d; } });
+    if (best && bd <= (best.length > 9 ? 2 : 1)) return { warn: true, fix: `${local}@${best}`, msg: `是不是 ${best}？` };
+    return { ok: true, unknown: dom };
+  };
+  // 問公開 DNS：這個網域有沒有收信的設定（MX），沒有的話再看有沒有網站（A）；連不上就不擋
+  GS.domainLive = async (dom) => {
+    if (okDomains.has(dom)) return true;
+    if (deadDomains.has(dom)) return false;
+    const q = async (type) => {
+      const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 2500);
+      try { const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(dom)}&type=${type}`, { headers: { accept: 'application/dns-json' }, signal: ac.signal }); return r.ok ? await r.json() : null; } finally { clearTimeout(t); }
+    };
+    try {
+      const mx = await q('MX');
+      if (!mx) return true;
+      if (mx.Status === 3) { deadDomains.add(dom); return false; }
+      if ((mx.Answer || []).some((a) => a.type === 15)) { okDomains.add(dom); return true; }
+      const a = await q('A');
+      if (a && a.Status === 0 && (a.Answer || []).length) { okDomains.add(dom); return true; }
+      if (a) { deadDomains.add(dom); return false; }
+      return true;
+    } catch (x) { return true; }
+  };
+  // 把檢查接到一個 Email 欄位：打完（離開欄位）就提示，有建議的寫法可以按一下改好
+  GS.watchEmail = (inp, tip, onFix) => {
+    if (!inp || !tip) return;
+    const show = (c) => {
+      if (!c || (!c.msg)) { tip.hidden = true; tip.textContent = ''; tip.classList.remove('tip-warn'); return; }
+      tip.hidden = false; tip.classList.add('tip-warn'); tip.classList.toggle('tip-bad', !!c.block);
+      tip.innerHTML = GS.esc(c.msg) + (c.fix ? ` <button type="button" class="linkbtn small" data-fix>改成 ${GS.esc(c.fix)}</button>` : '');
+      const b = tip.querySelector('[data-fix]');
+      if (b) b.addEventListener('click', () => { inp.value = c.fix; if (onFix) onFix(c.fix); run(); inp.focus(); });
+    };
+    const run = async () => {
+      const c = GS.emailCheck(inp.value);
+      show(c.ok ? null : c);
+      if (c.unknown) {
+        const live = await GS.domainLive(c.unknown);
+        if (!live && GS.cleanEmail(inp.value).toLowerCase().endsWith('@' + c.unknown)) show(GS.emailCheck(inp.value));
+      }
+    };
+    inp._emailRun = run;
+    inp.addEventListener('blur', run);
+    inp.addEventListener('input', () => { if (!tip.hidden) run(); });
+    if (inp.value) run();
+  };
+
+  // ---------- Google Analytics（後台填了評估 ID 才載入）----------
+  // 只送頁面路徑（不含 # 後面的訂單連結和 ? 參數），不送姓名、手機、Email、訂單編號；關掉廣告相關功能。
+  GS.ga = (id) => {
+    if (GS._ga || !/^G-[A-Z0-9]{4,15}$/.test(id || '') || (GS.api && GS.api.isTest)) return;
+    GS._ga = id;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id, {
+      page_location: location.origin + location.pathname, page_referrer: (document.referrer || '').split(/[?#]/)[0],
+      allow_google_signals: false, allow_ad_personalization_signals: false,
+    });
+    const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(sc);
+  };
+  GS.track = (name, params) => { if (GS._ga && window.gtag) window.gtag('event', name, params || {}); };
+
   GS.applyContent = (cat) => {
     const ct = (cat && cat.content) || {};
     C.content = ct;
@@ -62,6 +161,7 @@
     if (ct.title) GS.$$('[data-c="title"]').forEach((el) => { el.textContent = ct.title; });
     if (cat && cat.test_mode && GS.api && !GS.api.isTest) GS.trialStrip();
     GS.notice(ct.announcement);
+    if (ct.ga4_id) GS.ga(ct.ga4_id);
     document.dispatchEvent(new CustomEvent('gs:content', { detail: cat }));
   };
   // 頁面最上方的公告（後台填了才出現）
@@ -95,7 +195,7 @@
     const prov = (k) => (cat && cat.provisional && cat.provisional.includes(k) ? '<span class="tbd">（暫定）</span>' : '');
     const pickup = cat ? GS.date(cat.pickup_from) : '2027 年 2 月 15 日';
     const shipDl = cat && cat.ship_info_deadline ? GS.date(cat.ship_info_deadline) : null;
-    const maxq = cat ? cat.max_qty_per_order : 10;
+    const maxq = cat ? cat.max_qty_per_order : null;
     return `
 <section class="terms-sec" id="t-seller"><h3>賣方</h3>
 <p>這次的畢業領巾由<strong>${e(s.name)}</strong>販售，不是代購。訂單、收款、交貨、退貨和退款都由學生會負責。</p>
@@ -115,8 +215,8 @@
 <li>一般價 ${GS.money(cat ? cat.price_general : 390)}。</li>
 <li>會員價 ${GS.money(cat ? cat.price_member : 340)}：本學期初有繳學生會會費的同學是會員，每個會員學號可以用會員價買 1 條，只適用到學生會辦公室領取的訂單，領取時會核對學生證。</li>
 <li>選 7-11 寄送的訂單一律 ${GS.money(cat ? cat.price_general : 390)}，每筆訂單另加運費 ${GS.money(cat ? cat.shipping_fee : 65)}（一筆訂單一個包裹）。</li>
-<li>一筆訂單最多 ${maxq} 條 ${prov('max_qty_per_order')}。</li>
-<li>可以幫同學一起買：每一條都可以填一組會員的學號和姓名，系統比對成功、這個學號也還沒用過，那一條就是會員價。比對不到時是一般價，可以私訊學生會，人工確認後幫你改。</li>
+${maxq ? `<li>一筆訂單最多 ${maxq} 條。</li>` : ''}
+<li>可以幫同學一起買：每多填一位會員的學號和姓名，系統比對成功、這個學號也還沒用過，就多一條會員價。比對不到時是一般價，可以私訊學生會，人工確認後幫你改。</li>
 <li>頁面上的金額是預估，實際金額以送出後訂單頁顯示的為準。</li>
 </ul></section>
 
@@ -210,7 +310,7 @@
 <li><strong>對象和方式</strong>：學生會負責預購和財務的幹部，以電子方式處理。選擇寄送時，寄送資料會提供給統一超商（7-11 交貨便）寄件。雲端服務只替我們保存和傳送資料。我們不會把你的資料提供給製作廠商或其他第三方，也不會用在預購以外的用途。</li>
 <li><strong>你的權利</strong>：你可以請求查詢、閱覽、製給複製本、補充或更正、停止蒐集處理利用，或刪除你的個人資料，請私訊學生會 IG（${e(s.instagram)}）或寄信到 ${e(s.email)}。已付款、還沒交貨的訂單，刪除前我們會先和你確認退款或交貨方式。</li>
 <li><strong>不提供的影響</strong>：訂購人和寄送資料是完成訂單必須的，不提供就沒辦法下單。會員學號和姓名可以不填，不填的那一條以一般價計算。</li>
-</ol>${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;
+</ol>${C.content && C.content.ga4_id ? '<p>網站用 Google Analytics 統計瀏覽人數和頁面使用情形，只記錄頁面路徑和操作，不會把你的姓名、手機、Email 或訂單編號傳給 Google。</p>' : ''}${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;
   };
 
   // 頁內確認視窗（預覽頁的框架會擋掉 confirm／alert）
@@ -225,15 +325,14 @@
   });
   GS.say = (msg) => GS.ask(msg, null, '知道了');
 
-  // 測試環境標記：頁面最上方一條細列（不蓋住任何按鈕），可以切換版本、重播開場、清空測試資料
-  const VERS = [['index.html', 'A', '海報'], ['b.html', 'B', '一步一步'], ['c.html', 'C', '商品頁']];
+  // 測試環境標記：頁面最上方一條細列（不蓋住任何按鈕），可以重播開場、清空測試資料
+  // 12/7 會長選定 A 版，B、C 版不再放切換（檔案留在 site2 當紀錄，不放上正式網址）
   GS.testPill = (current) => {
     GS._ver = current;
     if (!GS.api || !GS.api.isTest) return;
     const w = document.createElement('div');
     w.className = 'teststrip';
     w.innerHTML = `<div class="in"><span class="dot" aria-hidden="true"></span><b>測試環境</b><span class="why">訂單只存在這台裝置，不會收錢</span>
-<nav class="vers" aria-label="排版版本">${VERS.map(([href, k, n]) => `<a href="${href}"${k === current ? ' aria-current="page"' : ''}>${k}<span class="nm">　${n}</span></a>`).join('')}</nav>
 <details class="more"><summary>說明</summary><div class="pop">
 <p>收款帳號是假的。假會員：學號 <b>114ZU0001</b>、姓名 <b>王小明</b>（另有 113201002 陳大文）。訂單頁可以按「模擬付款」看付款後的畫面。</p>
 <div class="acts"><a class="linkbtn" href="admin/index.html" style="display:inline-flex;align-items:center">開後台</a><button type="button" class="linkbtn" id="gs-replay">重播開場動畫</button><button type="button" class="linkbtn" id="gs-reset">清空測試訂單</button></div></div></details></div>`;
@@ -243,7 +342,7 @@
     w.querySelector('#gs-reset').addEventListener('click', async () => {
       if (!(await GS.ask('清空這台裝置上的所有測試訂單？', '清空'))) return;
       await GS.api.resetTest();
-      try { localStorage.removeItem('gs_tokens'); localStorage.removeItem('gs_draft_v2'); } catch (e) { /* 無法存取 */ }
+      try { localStorage.removeItem('gs_tokens'); localStorage.removeItem('gs_draft_v3'); } catch (e) { /* 無法存取 */ }
       location.reload();
     });
   };
@@ -251,11 +350,9 @@
   // 正式網址的試營運：資料庫測試模式開著時，頁面最上方標示（訂單是測試訂單，試完會清掉）
   GS.trialStrip = () => {
     if (GS.$('.teststrip')) return;
-    const cur = GS._ver;
     const w = document.createElement('div');
     w.className = 'teststrip';
     w.innerHTML = `<div class="in"><span class="dot" aria-hidden="true"></span><b>試營運</b><span class="why">現在的訂單都是測試訂單，不會真的收錢，試完會清掉</span>
-${cur ? `<nav class="vers" aria-label="排版版本">${VERS.map(([href, k, n]) => `<a href="${href}"${k === cur ? ' aria-current="page"' : ''}>${k}<span class="nm">　${n}</span></a>`).join('')}</nav>` : ''}
 <details class="more"><summary>說明</summary><div class="pop">
 <p>訂單會存進學生會的資料庫，但標記為測試，不會收錢也不會寄東西。訂單頁可以按「模擬付款」看付款後的畫面。</p>
 <div class="acts"><a class="linkbtn" href="admin/index.html" style="display:inline-flex;align-items:center">開後台</a><button type="button" class="linkbtn" id="gs-replay">重播開場動畫</button></div></div></details></div>`;

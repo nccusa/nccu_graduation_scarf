@@ -21,6 +21,7 @@
     ['pickup', '領取', ['admin', 'finance', 'scanner']],
     ['recon', '對帳', ['admin', 'finance']],
     ['cash', '現金', ['admin', 'finance']],
+    ['ship', '寄送', ['admin', 'finance']],
     '-',
     ['sales', '開賣設定', ['admin']],
     ['content', '頁面內容', ['admin']],
@@ -475,6 +476,94 @@ ${r.rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>時�
     }));
   }
 
+  // ---------- 小型 xlsx：電話、店號都存成文字，Excel 打開不會吃掉開頭的 0 ----------
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    files.forEach(([name, text]) => {
+      const nb = enc.encode(name), db = enc.encode(text), c = crc32(db);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, c, true); h.setUint32(18, db.length, true); h.setUint32(22, db.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, db);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint32(16, c, true); ch.setUint32(20, db.length, true); ch.setUint32(24, db.length, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, off, true);
+      cen.push(new Uint8Array(ch.buffer), nb);
+      off += 30 + nb.length + db.length;
+    });
+    const size = cen.reduce((a, b) => a + b.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(end.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  // rows：每一列是陣列；數字放 number，其他一律當文字。merge：例如 'A1:L1'
+  function xlsx(name, sheet, rows, merge) {
+    const x = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const col = (i) => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + (i % 26));
+    const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => (v == null || v === '' ? '' : typeof v === 'number'
+      ? `<c r="${col(ci)}${ri + 1}"><v>${v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`)).join('')}</row>`).join('');
+    const ws = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${data}</sheetData>${merge ? `<mergeCells count="1"><mergeCell ref="${merge}"/></mergeCells>` : ''}</worksheet>`;
+    const blob = zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(sheet)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+      ['xl/worksheets/sheet1.xml', ws],
+    ]);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  // ---------- 寄送：7-11 交貨便批次寄件 ----------
+  // 檔案照官方「一般交貨便－取貨不付款」匯入範本排：第 1 列標題、第 2 列欄名、第 3 列起是資料，B～L 欄
+  const SHIP_HEAD = ['', '寄件人姓名', '寄件人電話', '寄件人mail', '實際包裏價值', '收件門市', '收件門市店號', '收件人姓名(請填寫證件姓名)', '收件人電話', '收件人mail', '退貨門市', '退貨門市店號'];
+  async function vShip(m) {
+    const all = !!A.shipAll;
+    const res = await call('gs_admin_export_711', { p: { all } });
+    const rows = res.rows || [], sh = res.shipper || {};
+    const orders = [...new Set(rows.map((r) => r.order_no))];
+    const shipOk = sh.name && sh.phone && sh.email;
+    m.innerHTML = page('寄送', '7-11 店到店的訂單：已付款、還沒建單的會列在這裡，下載後匯入 7-11 交貨便。') + `
+<div class="cardx"><h3>怎麼寄</h3><ol class="steps">
+<li>按「下載匯入檔」。一個檔案最多 100 個包裹（7-11 一次最多匯入 100 筆）；包裹價值超過 5,000 元的訂單已經拆成幾包，每包最多 12 條。</li>
+<li>到 <a href="https://myship2.7-11.com.tw/C2C/Import" target="_blank" rel="noopener">7-11 交貨便「批次匯入訂單」</a>（一般交貨便－取貨不付款）上傳。只能用 Windows 的 Excel 開檔。如果顯示格式錯誤，就下載官方範本，把這個檔第 3 列以下 B～L 欄複製，在範本的 B3 按右鍵「選擇性貼上 → 值」，存檔後再上傳。</li>
+<li>用寄件人手機登入 OPEN POINT App 或 ibon，印出寄件單、貼上包裹，到門市寄。</li>
+<li>回到這裡按「標成已建單」，下次匯出就不會重複。寄出後再到訂單明細填寄件編號、改成「已寄出」。</li></ol></div>
+<div class="cardx"><h3>寄件人</h3>${can('admin') ? `<p class="sub">寄件人姓名要和證件一樣（包裹被退回時要憑證件領）；手機用來登入 OPEN POINT 印單。只有後台看得到。</p><div class="grid3">
+${field('sp-n', '寄件人姓名', inp('sp-n', sh.name, 'maxlength="20"'))}${field('sp-p', '寄件人手機', inp('sp-p', sh.phone, 'maxlength="12" inputmode="numeric"'))}${field('sp-e', '寄件人 Email', inp('sp-e', sh.email, 'maxlength="120" type="email"'))}
+${field('sp-rn', '退貨門市（選填）', inp('sp-rn', sh.return_store_name, 'maxlength="20" placeholder="例如 政大門市"'), '沒填的話，退件回到寄件的門市')}${field('sp-ri', '退貨門市店號（選填）', inp('sp-ri', sh.return_store_id, 'maxlength="6" inputmode="numeric"'))}</div>
+<div class="actrow"><button type="button" class="btn-s" id="sp-save">儲存寄件人</button></div>` : `<p class="sub">${shipOk ? `${e(sh.name)}・${e(sh.phone)}` : '管理員還沒填寄件人資料。'}</p>`}</div>
+<div class="cardx"><h3>要寄的包裹（${rows.length} 包、${orders.length} 筆訂單）</h3>
+${sw('sp-all', all, '連已建單的也列出來', '補印或重新匯入時用')}
+${rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>訂單</th><th>包裹</th><th>條數</th><th>包裹價值</th><th>門市</th><th>收件人</th><th>狀態</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="num">${e(r.order_no)}</td><td>${r.pkgs > 1 ? `${r.pkg}／${r.pkgs}` : ''}</td><td>${r.qty}</td><td${r.value > 5000 ? ' class="bad"' : ''}>${money(r.value)}</td><td>${e(r.store_name)}（${e(r.store_id)}）</td><td>${e(r.recipient_name)}<span class="sub">${e(r.recipient_phone)}</span></td><td>${r.ship_status === 'waiting' ? '還沒建單' : '已建單'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">目前沒有要寄的包裹。</p>'}
+<div class="actrow" style="margin-top:12px">${rows.length ? `<button type="button" class="btn-s" id="sp-dl"${shipOk ? '' : ' disabled'}>下載匯入檔</button><button type="button" class="btn-s ghost" id="sp-pack">下載包裝清單</button>` : ''}${rows.some((r) => r.ship_status === 'waiting') ? '<button type="button" class="btn-s ghost" id="sp-mark">標成已建單</button>' : ''}</div>
+${rows.length && !shipOk ? '<p class="small muted" style="margin-top:8px">要先填寄件人姓名、手機和 Email 才能下載匯入檔。</p>' : ''}</div>`;
+    $('#sp-all').addEventListener('change', () => { A.shipAll = val('sp-all'); route(); });
+    const sv = $('#sp-save');
+    if (sv) sv.addEventListener('click', async (ev) => {
+      const a = await askReason('儲存寄件人資料', '設定 7-11 寄件人'); if (!a) return;
+      await busy(ev.target, async () => { await call('gs_admin_update_settings', { p: { shipper: { name: val('sp-n'), phone: val('sp-p'), email: val('sp-e'), return_store_name: val('sp-rn'), return_store_id: val('sp-ri') } }, p_reason: a.reason }); toast('已儲存'); route(); });
+    });
+    const stamp = toLocal(new Date().toISOString()).replace(/[-:T]/g, '');
+    const dl = $('#sp-dl');
+    if (dl) dl.addEventListener('click', () => {
+      for (let i = 0; i < rows.length; i += 100) {
+        const part = rows.slice(i, i + 100);
+        const body = part.map((r) => ['', sh.name, sh.phone, sh.email, r.value, r.store_name, r.store_id, r.recipient_name, r.recipient_phone, r.recipient_email, sh.return_store_name || '', sh.return_store_id || '']);
+        xlsx(`7-11交貨便匯入_${stamp}_${i / 100 + 1}.xlsx`, '工作表1', [['一般交貨便-取貨不付款(以下欄位皆必填)'], SHIP_HEAD, ...body], 'A1:L1');
+      }
+      toast(`下載 ${Math.ceil(rows.length / 100)} 個檔案、${rows.length} 個包裹`);
+    });
+    const pk = $('#sp-pack');
+    if (pk) pk.addEventListener('click', () => csv(`畢業領巾寄送包裝清單_${stamp}.csv`, ['訂單編號', '包裹', '條數', '收件人', '收件人手機', '門市', '店號'], rows.map((r) => [r.order_no, r.pkgs > 1 ? `${r.pkg}/${r.pkgs}` : '1/1', r.qty, r.recipient_name, r.recipient_phone, r.store_name, r.store_id])));
+    const mk = $('#sp-mark');
+    if (mk) mk.addEventListener('click', async (ev) => {
+      const nos = [...new Set(rows.filter((r) => r.ship_status === 'waiting').map((r) => r.order_no))];
+      const a = await askReason(`把 ${nos.length} 筆訂單標成已建單`, '已匯入 7-11 交貨便'); if (!a) return;
+      await busy(ev.target, async () => { const r = await call('gs_admin_mark_labeled', { p_order_nos: nos, p_reason: a.reason }); toast(`已標記 ${r.count} 筆`); route(); });
+    });
+  }
+
   // ---------- 現金 ----------
   async function vCash(m) {
     const list = await call('gs_admin_cash_sessions');
@@ -522,13 +611,13 @@ ${field('cs-p', '地點', inp('cs-p', '學生會辦公室', 'maxlength="60"'))}$
 ${field('s-pm', '暫停接單時給同學看的說明', area('s-pm', s.pause_message, 'rows="2" maxlength="300" placeholder="例如：系統維護到晚上 8 點，已經下單的人可以照常查訂單"'))}</div>
 <div class="cardx"><h3>價格和數量</h3><div class="grid3">
 ${field('s-pm1', '會員價', `<input class="input" id="s-pm1" type="number" min="0" value="${s.price_member}">`)}${field('s-pg', '一般價', `<input class="input" id="s-pg" type="number" min="0" value="${s.price_general}">`)}${field('s-fee', '寄送運費（每筆）', `<input class="input" id="s-fee" type="number" min="0" value="${s.shipping_fee}">`)}
-${field('s-th', '成團門檻（條）', `<input class="input" id="s-th" type="number" min="0" value="${s.threshold}">`)}${field('s-max', '每筆最多幾條', `<input class="input" id="s-max" type="number" min="1" max="50" value="${s.max_qty_per_order}">`)}</div>
+${field('s-th', '成團門檻（條）', `<input class="input" id="s-th" type="number" min="0" value="${s.threshold}">`)}${field('s-max', '每筆最多幾條', `<input class="input" id="s-max" type="number" min="1" max="200" placeholder="不限" value="${s.max_qty_per_order == null ? '' : s.max_qty_per_order}">`, '空白＝不限（系統另有每筆 200 條的保險上限）')}</div>
 ${sw('s-mem', s.member_price_enabled, '提供會員價', '關掉後下單頁不顯示會員學號欄位，全部一般價')}${sw('s-prog', s.show_progress, '在預購頁公開成團進度', '顯示目前已付款的條數')}</div>
 <div class="cardx"><h3>領取和付款方式</h3><div class="grid2"><div>${sw('s-pick', s.pickup_enabled, '到辦公室領取')}${sw('s-ship', s.ship_enabled, '7-11 寄送')}</div><div>${sw('s-tr', s.transfer_enabled, '轉帳')}${sw('s-cash', s.cash_enabled, '到辦公室付現金')}</div></div></div>
 <div class="cardx"><h3>付款期限和自動取消</h3><div class="grid3">
 ${field('s-hold', '轉帳保留天數', `<input class="input" id="s-hold" type="number" min="1" max="30" value="${s.transfer_hold_days}">`, '下單後幾天內要轉帳')}${field('s-cw', '對帳工作天', `<input class="input" id="s-cw" type="number" min="1" max="30" value="${s.confirm_workdays}">`, '頁面寫「幾個工作天內確認」')}${field('s-grace', '自動取消前的緩衝（小時）', `<input class="input" id="s-grace" type="number" min="0" max="240" value="${s.auto_cancel_grace_hours}">`)}</div>
 ${sw('s-ac', s.auto_cancel, '逾期沒付款自動取消', '期限過後、而且匯入過期限之後的郵局明細、沒有金額相同的待處理款項，才會取消')}${sw('s-rep', s.report_sets_reported, '同學回報轉帳後改成「已回報」', '已回報的不會被自動取消（規格做法）；關掉＝露天電影院做法，只更新末五碼')}</div>
-<div class="cardx"><h3>頁面標「暫定」的項目</h3><p class="sub">勾起來的值，預購頁會在旁邊加「（暫定）」。</p>${[['preorder_open_at', '開放時間'], ['preorder_close_at', '截止時間'], ['ship_info_deadline', '寄送資料截止日'], ['max_qty_per_order', '每筆上限']].map(([k, n]) => `<label class="switch"><input type="checkbox" data-prov="${k}"${prov.includes(k) ? ' checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>
+<div class="cardx"><h3>頁面標「暫定」的項目</h3><p class="sub">勾起來的值，預購頁會在旁邊加「（暫定）」。</p>${[['preorder_open_at', '開放時間'], ['preorder_close_at', '截止時間'], ['ship_info_deadline', '寄送資料截止日']].map(([k, n]) => `<label class="switch"><input type="checkbox" data-prov="${k}"${prov.includes(k) ? ' checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>
 <div class="cardx"><h3>防灌單</h3><div class="grid2">${field('s-ip1', '同一網路每小時下單上限（有通過人機驗證）', `<input class="input" id="s-ip1" type="number" min="1" value="${s.order_ip_limit_per_hour}">`, '學校 Wi-Fi 很多人共用一個對外網路，不要設太低')}${field('s-ip2', '沒通過人機驗證的上限', `<input class="input" id="s-ip2" type="number" min="1" value="${s.order_ip_limit_unverified}">`)}</div></div>
 <div class="cardx"><h3>會費名單</h3><p class="sub">目前有 ${ov.members_loaded} 位會員的雜湊值。名單在會長電腦上用 tools/member_hash.py 轉成雜湊 JSON 後從這裡匯入；名單原文和金鑰都不會上傳。</p>
 <div class="grid3">${field('mh-term', '學期', inp('mh-term', '115-1', 'maxlength="20"'))}<div class="f"><span class="lab">匯入方式</span>${sw('mh-rep', false, '取代舊名單', '刪掉這次名單裡沒有、而且還沒用過的舊會員')}</div><div class="f"><span class="lab">檔案</span><input type="file" id="mh-file" accept=".json,application/json"></div></div></div>
@@ -547,7 +636,7 @@ ${s.test_mode && ov.test_orders ? `<button type="button" class="btn-s danger" id
       const n = (id) => Number(val(id));
       const want = {
         sales_state: ($('input[name=ss]:checked') || {}).value, preorder_open_at: fromLocal(val('s-open')), preorder_close_at: fromLocal(val('s-close')), pause_message: val('s-pm'),
-        price_member: n('s-pm1'), price_general: n('s-pg'), shipping_fee: n('s-fee'), threshold: n('s-th'), max_qty_per_order: n('s-max'),
+        price_member: n('s-pm1'), price_general: n('s-pg'), shipping_fee: n('s-fee'), threshold: n('s-th'), max_qty_per_order: val('s-max') === '' ? null : n('s-max'),
         member_price_enabled: val('s-mem'), show_progress: val('s-prog'), pickup_enabled: val('s-pick'), ship_enabled: val('s-ship'), transfer_enabled: val('s-tr'), cash_enabled: val('s-cash'),
         transfer_hold_days: n('s-hold'), confirm_workdays: n('s-cw'), auto_cancel_grace_hours: n('s-grace'), auto_cancel: val('s-ac'), report_sets_reported: val('s-rep'),
         order_ip_limit_per_hour: n('s-ip1'), order_ip_limit_unverified: n('s-ip2'), test_mode: val('s-test'),
@@ -581,7 +670,8 @@ ${field('m-ci', '聯絡方式（顯示在頁面）', inp('m-ci', s.contact_info,
 ${field('m-pi', '領取方式的說明（下單頁）', area('m-pi', ct.pickup_info, `rows="2" maxlength="500" placeholder="留空就用預設：預計 2/15（一）起，帶領取碼來拿。"`), '時間、地點有變就改這裡')}</div>
 <div class="cardx"><h3>寄送</h3><div class="grid2">${field('m-sd', '寄送資料確認截止日', `<input class="input" id="m-sd" type="date" value="${e(s.ship_info_deadline || '')}">`, '這天之後同學不能自己改門市')}${field('m-dp', '個資刪除期限', `<input class="input" id="m-dp" type="date" value="${e(s.data_purge_by || '')}">`)}</div>
 ${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_info, 'rows="2" maxlength="500" placeholder="留空就用預設：寒假寄出。"'))}</div>
-<p class="small muted">現金繳費時段在<a href="#cash">「現金」</a>設定。</p>
+<div class="cardx"><h3>到辦公室付現金</h3>${field('m-ci2', '現金付款的說明（下單頁）', area('m-ci2', ct.cash_info, 'rows="2" maxlength="500" placeholder="留空就用預設：{時段}，預購截止前付清。"'), '寫 {時段} 會自動換成最近兩個繳費時段；時段在「現金」頁新增或修改')}
+<p class="small muted" style="margin-top:8px">要暫停現金付款：到「開賣設定」關掉「到辦公室付現金」。</p></div>
 <div class="savebar"><span class="msg" id="m-msg"></span><button type="button" class="btn-s" id="m-save">儲存</button></div>`;
     $('#m-save').addEventListener('click', async (ev) => {
       const p = {}, want = { bank_name: val('m-bn'), bank_code: val('m-bc'), account_no: val('m-an'), account_name: val('m-am'), contact_info: val('m-ci'), pickup_from: val('m-pf'), ship_info_deadline: val('m-sd'), data_purge_by: val('m-dp') };
@@ -589,6 +679,7 @@ ${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_inf
       const c = {};
       if ((val('m-pi') || '') !== (ct.pickup_info || '')) c.pickup_info = val('m-pi') || null;
       if ((val('m-si') || '') !== (ct.ship_info || '')) c.ship_info = val('m-si') || null;
+      if ((val('m-ci2') || '') !== (ct.cash_info || '')) c.cash_info = val('m-ci2') || null;
       if (!Object.keys(p).length && !Object.keys(c).length) { $('#m-msg').textContent = '沒有改動'; return; }
       const a = await askReason('儲存收款和領取設定', '');
       if (!a) return;
@@ -637,7 +728,8 @@ ${area('c-t-' + t.id, ov[t.id] || '', `rows="8" data-term="${t.id}" placeholder=
 <h4 class="h3" style="margin:18px 0 8px;font-size:15px">另外加的節</h4><div class="rows" id="c-tx"></div><button type="button" class="btn-s quiet" id="c-tx-add">加一節</button></div>
 <div class="cardx"><h3>其他</h3>
 ${field('c-priv', '個資告知最後補充一段（選填）', area('c-priv', ct.privacy_extra, 'rows="2" maxlength="2000"'))}
-${field('c-disc', '頁尾的示意圖揭露', area('c-disc', ct.image_disclosure, 'rows="2" maxlength="2000" placeholder="政大校徽和校名依學校授權使用。頁面上的領巾圖是示意圖：平面圖沿用畢業領巾實驗室的設計稿，3D 圖是學生會用 Blender 建模、打光後渲染，過程中請 AI 助理 Claude 協助操作，會長逐版審閱。"'))}
+${field('c-disc', '頁尾的授權和示意圖說明', area('c-disc', ct.image_disclosure, 'rows="2" maxlength="2000" placeholder="政大校徽和校名依學校授權使用；頁面上的領巾圖都是示意圖。"'))}
+${field('c-ga', 'Google Analytics 評估 ID（選填）', inp('c-ga', ct.ga4_id, 'maxlength="20" placeholder="G-XXXXXXXXXX" autocapitalize="characters" spellcheck="false"'), '填了才會載入 GA，只記錄頁面路徑，不送姓名、手機、Email、訂單編號；個資告知會自動加一句說明。在 GA 的「管理 → 資料串流」可以找到')}
 ${field('c-foot', '頁尾補充（選填）', inp('c-foot', ct.footer_note, 'maxlength="300"'))}</div>
 <div class="savebar"><span class="msg" id="c-msg"></span><button type="button" class="btn-s" id="c-save">儲存頁面內容</button></div>`;
 
@@ -683,7 +775,7 @@ ${field('c-foot', '頁尾補充（選填）', inp('c-foot', ct.footer_note, 'max
     $('#c-save').addEventListener('click', async (ev) => {
       const p = {};
       const txt = (k, id) => { const v = (val(id) || '').trim(); if (v !== (ct[k] || '')) p[k] = v || null; };
-      txt('title', 'c-title'); txt('lede', 'c-lede'); txt('announcement', 'c-ann'); txt('privacy_extra', 'c-priv'); txt('image_disclosure', 'c-disc'); txt('footer_note', 'c-foot');
+      txt('title', 'c-title'); txt('lede', 'c-lede'); txt('announcement', 'c-ann'); txt('privacy_extra', 'c-priv'); txt('image_disclosure', 'c-disc'); txt('footer_note', 'c-foot'); txt('ga4_id', 'c-ga');
       [['product', PF], ['seller', SF], ['pending', NF]].forEach(([grp, list]) => {
         const o = {}; let ch = false;
         list.forEach(([k]) => { const v = (val(`c-${grp}-${k}`) || '').trim(); if (v !== String(g(grp, k))) { o[k] = v || null; ch = true; } });
@@ -760,7 +852,7 @@ ${r.staff.map((x) => { const c = byId[x.user_id] || {}; return `<tr><td>${e(x.di
     await load();
   }
 
-  const VIEWS = { home: vHome, orders: vOrders, pickup: vPickup, recon: vRecon, cash: vCash, sales: vSales, content: vContent, money: vMoney, staff: vStaff, log: vLog };
+  const VIEWS = { home: vHome, orders: vOrders, pickup: vPickup, recon: vRecon, cash: vCash, ship: vShip, sales: vSales, content: vContent, money: vMoney, staff: vStaff, log: vLog };
 
   // ---------- 開始 ----------
   $('#logout').addEventListener('click', logout);

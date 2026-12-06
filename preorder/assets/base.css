@@ -3,12 +3,12 @@
    數字和英文用 Archivo，中文全部用思源黑體（Noto Sans TC）。字型放在網站自己的資料夾，
    只收頁面用得到的字，一次載完才顯示，不會一個字一個字換字型。 */
 
-@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=8) format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=8) format("woff2");font-weight:700;font-display:block}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=8) format("woff2");font-weight:900;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=8) format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=8) format("woff2");font-weight:600;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=8) format("woff2");font-weight:800;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=9) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=9) format("woff2");font-weight:700;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=9) format("woff2");font-weight:900;font-display:block}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=9) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=9) format("woff2");font-weight:600;font-display:block}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=9) format("woff2");font-weight:800;font-display:block}
 
 :root{
   --bg:#FFFFFF; --paper:#F3F4F6; --ink:#0B0B0C; --ink-2:#3A3A3E; --muted:#62646A;
@@ -93,6 +93,23 @@ h1,h2,h3,p{margin:0}
 .stepper button{width:44px;height:44px;border-radius:50%;border:0;background:var(--paper);font:600 22px/1 var(--grot);cursor:pointer}
 .stepper button:disabled{opacity:.35;cursor:not-allowed}
 .stepper output{min-width:56px;text-align:center;font:800 26px/1 var(--grot)}
+.stepper .qty-in{width:72px;min-height:44px;border:0;background:transparent;text-align:center;font:800 26px/1 var(--grot);color:var(--ink);-moz-appearance:textfield;appearance:textfield}
+.stepper .qty-in::-webkit-outer-spin-button,.stepper .qty-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper .qty-in:focus{outline:2px solid var(--navy);outline-offset:2px;border-radius:8px}
+/* 會員價：一列一位會員 */
+.mem{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-card)}
+.mem-h{font-size:14.5px;line-height:1.65;margin-bottom:10px}
+.mem-h b{font:800 16px var(--grot);color:var(--navy)}
+.mem-row{position:relative}
+.mem-row .field{margin-bottom:10px}
+.mem-del{min-height:32px;margin-top:4px}
+.mem-off{background:var(--paper)}
+.mem-off p{font-size:14.5px;line-height:1.65}
+.tile .d .d-warn{display:block;font-weight:600;color:var(--ink);margin-top:4px}
+.hint.tip-warn{color:var(--ink);font-weight:600}
+.hint.tip-bad{color:var(--err)}
+.hint.tip-warn .linkbtn{min-height:32px;font-weight:600}
+.sum-mail{font-size:18px;word-break:break-all}
 
 /* 每一條的會員價 */
 .scarf{border-top:1px solid var(--hair);padding:14px 0 4px}
@@ -216,3 +233,5 @@ dialog.ask .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;ma
 .gp-bar i{display:block;height:100%;border-radius:inherit;background:var(--navy);transition:width .9s cubic-bezier(.2,.7,.2,1)}
 .gp-note{font-size:12.5px;line-height:1.5;color:var(--muted)}
 .g-prog{margin:18px 0 4px}
+.btn-sm{min-height:40px;padding:8px 16px;font-size:14px}
+.actrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}

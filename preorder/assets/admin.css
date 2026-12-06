@@ -164,3 +164,8 @@ dialog.sheet.wide{max-width:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 dialog.ask textarea{width:100%;margin-top:12px}
 .note-box{background:var(--paper);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--ink-2)}
+/* 寄送頁 */
+ol.steps{margin:6px 0 0 1.2em;display:grid;gap:8px;font-size:14px;line-height:1.7}
+ol.steps a{color:var(--navy)}
+.tbl td.bad{color:#B42318;font-weight:700}
+.tbl td .sub{display:block;color:var(--muted);font-size:12.5px}

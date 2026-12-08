@@ -152,6 +152,27 @@ ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" auto
   }
   window.addEventListener('hashchange', () => { if (A.role) route(); });
 
+  // ---------- 訂單從哪裡來（v8，12/8 23:45 會長）----------
+  // 連結上的 UTM 標記（utm_source＝管道、utm_medium＝形式、utm_campaign＝活動），同學下單時跟著訂單存
+  const REF_SRC = { ig: 'IG', instagram: 'IG', threads: 'Threads', fb: 'FB', facebook: 'FB', line: 'LINE', discord: 'Discord', poster: '海報', qr: 'QR code',
+    lab: '實驗室頁', email: 'Email', mail: 'Email', dcard: 'Dcard', web: '學生會網站' };
+  const REF_MED = { story: '限動', post: '貼文', reel: 'Reels', bio: '個人檔案連結', group: '群組', oa: '官方帳號', dm: '私訊', qr: 'QR code', announce: '公告', link: '連結' };
+  const refLabel = (r) => {
+    r = r || {};
+    if (r.source) return (REF_SRC[r.source] || r.source) + (r.medium ? '・' + (REF_MED[r.medium] || r.medium) : '');
+    const s = r.site || '';
+    if (!s) return '直接打開或沒帶標記';
+    if (s === 'scarf-lab') return '實驗室頁（沒帶標記）';
+    if (s === 'meta') return 'FB／IG／Threads（沒帶標記）';
+    const hit = [['instagram', 'IG'], ['threads', 'Threads'], ['facebook', 'FB'], ['line', 'LINE'], ['discord', 'Discord'], ['google', 'Google 搜尋'], ['dcard', 'Dcard']].find(([k]) => s.includes(k));
+    return (hit ? hit[1] : s) + '（沒帶標記）';
+  };
+  // 做帶標記的連結（貼文、限動、海報 QR code 用）
+  const REF_LINKS = [['ig', 'story', 'IG 限動'], ['ig', 'post', 'IG 貼文'], ['ig', 'bio', 'IG 個人檔案連結'], ['threads', 'post', 'Threads 貼文'], ['fb', 'post', 'FB 貼文'],
+    ['line', 'group', 'LINE 群組'], ['line', 'oa', 'LINE 官方帳號'], ['discord', 'announce', 'Discord 公告'], ['poster', 'qr', '海報 QR code'], ['email', 'link', 'Email'], ['lab', 'link', '實驗室頁']];
+  const preorderUrl = () => { const u = String(C.siteUrl || ''); return /\/preorder\/$/.test(u) ? u : new URL('../', location.href).href; };
+  const refUrl = (src, med, camp) => preorderUrl() + `?utm_source=${encodeURIComponent(src)}&utm_medium=${encodeURIComponent(med)}&utm_campaign=${encodeURIComponent(camp || 'preorder')}`;
+
   // ---------- 總覽 ----------
   async function vHome(m) {
     const ov = A.ov = await call('gs_admin_overview');
@@ -182,12 +203,20 @@ ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" auto
   </ul></div>
 </div>
 <div class="cardx"><h3>每天訂單（條數）</h3>${days.length ? `<div class="bars">${days.map((d) => `<div title="${e(d.day)}：${d.orders} 筆、${d.qty} 條"><small>${d.qty}</small><i style="height:${Math.round((d.qty / maxq) * 90)}px"></i><small>${e(d.day.slice(5).replace('-', '/'))}</small></div>`).join('')}</div>` : '<p class="empty">還沒有訂單</p>'}</div>
+<div class="cardx"><h3>訂單從哪裡來</h3><p class="sub">看同學是從哪個連結點進來下單的（記在同學的裝置 30 天，以最後一次點進來的連結為準；不含取消和贈送）。發文時用下面的「做帶標記的連結」，這裡才分得出來。</p>
+${(ov.by_source || []).length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>來源</th><th class="r">訂單</th><th class="r">條數</th><th class="r">已付款</th></tr></thead><tbody>${ov.by_source.map((r) => `<tr><td>${e(refLabel(r))}</td><td class="r">${r.orders}</td><td class="r">${r.qty}</td><td class="r">${r.paid_orders} 筆・${r.paid_qty} 條</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">還沒有訂單</p>'}
+<details class="reflink" style="margin-top:12px"><summary><b>做帶標記的連結</b></summary>
+<div class="grid2" style="margin-top:10px">${field('rl-ch', '發在哪裡', `<select class="input" id="rl-ch">${REF_LINKS.map(([a, b, t], k) => `<option value="${k}">${e(t)}</option>`).join('')}</select>`)}${field('rl-camp', '活動代號（英文小寫，可以不改）', inp('rl-camp', 'preorder', 'maxlength="30" spellcheck="false" autocapitalize="off"'))}</div>
+<p class="mono small" id="rl-out" style="word-break:break-all;margin-top:8px"></p><button type="button" class="btn-s ghost" id="rl-copy">複製連結</button></details></div>
 ${ov.test_mode && can('admin') && ov.test_orders ? `<div class="cardx"><h3>試營運結束後</h3><p class="sub">測試訂單有 ${ov.test_orders} 筆。正式開賣前先清掉，再關掉測試模式；正式訂單不會被刪。</p><button type="button" class="btn-s danger" id="hm-purge">清掉全部測試訂單</button></div>` : ''}`;
     const p = $('#hm-pause'), r = $('#hm-resume'), pg = $('#hm-purge');
     if (p) p.addEventListener('click', () => pauseSales(p));
     if (r) r.addEventListener('click', async () => { const a = await askReason('恢復接單（照預購起訖時間）', '恢復接單'); if (a) await busy(r, async () => { await call('gs_admin_update_settings', { p: { sales_state: 'auto' }, p_reason: a.reason }); toast('已恢復接單'); route(); }); });
     if (pg) pg.addEventListener('click', () => purgeTest(pg));
     const bd = $('#bd-recon'); if (bd) { bd.hidden = !ov.bank_unmatched; bd.textContent = ov.bank_unmatched; }
+    const rl = () => { const [a, b] = REF_LINKS[+$('#rl-ch').value]; const camp = ($('#rl-camp').value || 'preorder').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'preorder'; return refUrl(a, b, camp); };
+    const rlo = () => { $('#rl-out').textContent = rl(); };
+    if ($('#rl-ch')) { $('#rl-ch').addEventListener('change', rlo); $('#rl-camp').addEventListener('input', rlo); rlo(); $('#rl-copy').addEventListener('click', (ev) => GS.copy(rl(), ev.currentTarget)); }
   }
   async function pauseSales(btn) {
     const a = await askReason('暫停接單', '', `<label class="f" style="display:block;margin-top:10px"><span class="lab">給同學看的說明</span><input class="input" data-x="msg" maxlength="300" value="系統維護中，請稍後再來。已經下單的人可以照常查訂單、付款。"></label>`);
@@ -253,7 +282,7 @@ ${ov.test_mode && can('admin') && ov.test_orders ? `<div class="cardx"><h3>試�
   }
   async function exportOrders() {
     const rows = await call('gs_admin_export', { p: { status: A.of.status } });
-    const K = [['order_no', '訂單編號'], ['status', '狀態'], ['created_at', '下單時間'], ['buyer_name', '訂購人'], ['phone', '手機'], ['email', 'Email'], ['qty', '條數'], ['total', '金額'], ['paid_amount', '已收'], ['delivery', '領取方式'], ['payment_method', '付款方式'], ['payer_last5', '末五碼'], ['seq', '第幾條'], ['unit_price', '單價'], ['member', '會費優惠價'], ['recipient_name', '收件人'], ['recipient_phone', '收件人手機'], ['store_id', '門市店號'], ['store_name', '門市'], ['tracking_code', '貨運單號'], ['gift', '贈送'], ['note', '內部備註']];
+    const K = [['order_no', '訂單編號'], ['status', '狀態'], ['created_at', '下單時間'], ['buyer_name', '訂購人'], ['phone', '手機'], ['email', 'Email'], ['qty', '條數'], ['total', '金額'], ['paid_amount', '已收'], ['delivery', '領取方式'], ['payment_method', '付款方式'], ['payer_last5', '末五碼'], ['seq', '第幾條'], ['unit_price', '單價'], ['member', '會費優惠價'], ['recipient_name', '收件人'], ['recipient_phone', '收件人手機'], ['store_id', '門市店號'], ['store_name', '門市'], ['tracking_code', '貨運單號'], ['gift', '贈送'], ['note', '內部備註'], ['ref_source', '來源管道'], ['ref_medium', '來源形式'], ['ref_campaign', '來源活動'], ['ref_site', '來源網站']];
     csv(`畢業領巾預購名單_${toLocal(new Date().toISOString()).replace(/[-:T]/g, '')}.csv`, K.map((k) => k[1]), rows.map((r) => K.map(([k]) => (k === 'created_at' ? GS.dt(r[k]) : k === 'gift' ? (r[k] ? '是' : '') : r[k]))));
     toast(`匯出 ${rows.length} 列（一條領巾一列）`);
   }
@@ -293,7 +322,7 @@ ${can('admin', 'finance') && nexts.length ? `<select class="input" id="o-next" s
 <button type="button" class="btn-s quiet" id="o-link">複製同學的訂單連結</button></div></div>
 <div class="dsec"><h4>訂購人</h4><dl class="kvs"><dt>姓名</dt><dd>${e(d.buyer_name)}</dd><dt>手機</dt><dd>${e(d.phone)}</dd><dt>Email</dt><dd>${e(d.email)}</dd>
 <dt>付款</dt><dd>${d.payment_method === 'cash' ? '現金' : d.payment_method === 'transfer' ? `轉帳・末五碼 ${e(d.payer_last5 || '沒填')}` : '免付款'}</dd><dt>下單</dt><dd>${GS.dt(d.created_at)}${d.captcha_ok === false ? '（沒通過人機驗證）' : ''}</dd>
-<dt>領取</dt><dd>${d.delivery === 'ship' ? '7-11 寄送' : '辦公室領取'}</dd></dl>
+<dt>領取</dt><dd>${d.delivery === 'ship' ? '7-11 寄送' : '辦公室領取'}</dd><dt>來源</dt><dd>${e(refLabel(d.ref))}${d.ref && d.ref.campaign ? `<span class="muted">（活動 ${e(d.ref.campaign)}）</span>` : ''}</dd></dl>
 ${can('admin', 'finance') ? '<button type="button" class="linkbtn" id="o-edit">修改訂購人資料</button>' : ''}</div>
 <div class="dsec"><h4>每一條</h4><div class="tbl-wrap"><table class="tbl"><tbody>${(d.items_detail || []).map((it) => `<tr><td>第 ${it.seq} 條</td><td class="r">${money(it.unit_price)}</td><td>${e(MCHK[it.member_check] || '')}</td><td class="r">${can('admin', 'finance') && ['not_found', 'used', 'none'].includes(it.member_check) && !it.is_member_price && d.delivery === 'pickup' && ['pending', 'reported'].includes(d.status) && !d.paid_amount ? `<button type="button" class="linkbtn" data-mem="${it.seq}">改成會費優惠價</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>
 ${sh ? `<div class="dsec"><h4>寄送</h4><div class="grid2">
@@ -879,7 +908,7 @@ ${area('c-t-' + t.id, ov[t.id] || '', `rows="8" data-term="${t.id}" placeholder=
 <div class="cardx"><h3>其他</h3>
 ${field('c-priv', '個資告知最後補充一段（選填）', area('c-priv', ct.privacy_extra, 'rows="2" maxlength="2000"'))}
 ${field('c-disc', '頁尾的授權和示意圖說明', area('c-disc', ct.image_disclosure, 'rows="2" maxlength="2000" placeholder="政大校徽和校名依學校授權使用；頁面上的領巾圖都是示意圖。"'))}
-${field('c-ga', 'Google Analytics 評估 ID（選填）', inp('c-ga', ct.ga4_id, 'maxlength="20" placeholder="G-XXXXXXXXXX" autocapitalize="characters" spellcheck="false"'), '填了才會載入 GA，只記錄頁面路徑，不送姓名、手機、Email、訂單編號；個資告知會自動加一句說明。在 GA 的「管理 → 資料串流」可以找到')}
+${field('c-ga', 'Google Analytics 的 Google 代碼 ID（選填）', inp('c-ga', ct.ga4_id, 'maxlength="20" placeholder="GTM-XXXXXXX" autocapitalize="characters" spellcheck="false"'), '填了才會載入 GA（GTM- 開頭的 Google 代碼；舊的 G- 評估 ID 也可以）。只記錄頁面網址、來源標記和固定的事件代號，不送姓名、手機、Email、訂單編號；個資告知會自動加一句說明。在 GA 的「管理 → 資料串流 → 查看代碼操作說明」可以找到')}
 ${field('c-foot', '頁尾補充（選填）', inp('c-foot', ct.footer_note, 'maxlength="300"'))}</div>
 <div class="savebar"><span class="msg" id="c-msg"></span><button type="button" class="btn-s" id="c-save">儲存頁面內容</button></div>`;
 

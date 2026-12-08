@@ -148,11 +148,14 @@
       if (RM) { host.classList.add('done'); film.still().then(() => onFrame && onFrame({ stage: 2, turn: 1 }, 1)); addEventListener('resize', film.size); return film; }
       // 12/8 會長：要可以重播 → 不再「看過就只給最後一格」，每次都跟著捲動；「重播」回到開頭
       const top = () => Math.max(0, scrollY + host.getBoundingClientRect().top);
-      if (replay) replay.addEventListener('click', () => scrollTo({ top: top(), behavior: 'smooth' }));
+      if (replay) replay.addEventListener('click', () => { scrollTo({ top: top(), behavior: 'smooth' }); GS.track('intro_replay'); });
       // 12/8 22:21 會長：要提示大家往下滑。按了往下捲一段（動畫跟著播）
-      if (cue) cue.addEventListener('click', () => { const span = host.offsetHeight - innerHeight; scrollTo({ top: top() + Math.min(span, Math.max(innerHeight * 0.8, span * 0.3)), behavior: 'smooth' }); });
+      if (cue) cue.addEventListener('click', () => { GS.track('intro_cue'); const span = host.offsetHeight - innerHeight; scrollTo({ top: top() + Math.min(span, Math.max(innerHeight * 0.8, span * 0.3)), behavior: 'smooth' }); });
       host.classList.add('playing');
+      // GA：開場全部載完花多久、看到哪裡（25／50／75／100%）
+      const tl = performance.now(), marks = [25, 50, 75, 100];
       const loading = film.load();
+      loading.then(() => GS.track('intro_loaded', { load_ms: Math.round(performance.now() - tl), frames: NF, hd: HD ? 1 : 0 }));
       let p = 0, target = 0, f = 0, raf = 0, base0 = 0, prev = 0, autoDone = false;
       const coarse = matchMedia('(pointer:coarse)').matches;
       // 平滑：用時間算（不管螢幕 60 或 120Hz 都一樣），捲動一格一格跳的時候畫面還是連續地追上去
@@ -174,6 +177,7 @@
         if (cue) { const on = autoDone && f < 0.01; if (cue.classList.contains('on') !== on) { cue.classList.toggle('on', on); cue.tabIndex = on ? 0 : -1; } }
         if (replay) replay.hidden = p < 0.9;
         if (p > 0.97) markSeen();
+        while (marks.length && p >= (marks[0] === 100 ? 0.97 : marks[0] / 100)) GS.track('intro_progress', { percent: marks.shift() });
         if (p !== target) raf = requestAnimationFrame(tick); else prev = 0;
       };
       const kick = () => { read(); if (!raf) raf = requestAnimationFrame(tick); };

@@ -145,22 +145,78 @@
     if (inp.value) run();
   };
 
-  // ---------- Google Analytics（後台填了評估 ID 才載入）----------
-  // 只送頁面路徑（不含 # 後面的訂單連結和 ? 參數），不送姓名、手機、Email、訂單編號；關掉廣告相關功能。
-  GS.ga = (id) => {
-    if (GS._ga || !/^G-[A-Z0-9]{4,15}$/.test(id || '') || (GS.api && GS.api.isTest)) return;
-    GS._ga = id;
+  // ---------- 從哪個連結進來（v8，12/8 23:45 會長：「把來源標記跟著訂單一起存進資料庫」）----------
+  // 有 UTM 標記（utm_source／utm_medium／utm_campaign）就記標記；沒有標記但從別的網站點進來，記那個網站的網域。
+  // 記在這台裝置 30 天，以最後一次「有來源」的進站為準（直接打開、站內換頁不會蓋掉）；下單時跟著訂單送出。只留小寫英數和 . _ -
+  GS.ref = (() => {
+    if (/\/admin\//.test(location.pathname)) return null;
+    const K = 'gs_ref', DAYS = 30;
+    const clean = (v) => String(v || '').normalize('NFKC').trim().toLowerCase().replace(/[^a-z0-9._-]+/g, '_').slice(0, 40).replace(/^_+|_+$/g, '');
+    let cur = null;
+    try {
+      const q = new URLSearchParams(location.search), s = clean(q.get('utm_source'));
+      if (s) cur = { source: s, medium: clean(q.get('utm_medium')), campaign: clean(q.get('utm_campaign')) };
+      else {
+        const r = document.referrer ? new URL(document.referrer) : null;
+        const base = location.pathname.replace(/[^/]*$/, '');               // 這個網站的資料夾（…/preorder/）
+        if (r && /^https?:$/.test(r.protocol)) {
+          if (r.host !== location.host) cur = { site: clean(r.hostname.replace(/^www\./, '')) };
+          else if (!r.pathname.startsWith(base)) cur = { site: /\/preorder\/$/.test(base) && r.pathname.startsWith(base.replace(/preorder\/$/, '')) ? 'scarf-lab' : clean(r.hostname) };
+        }
+        if (!cur && q.get('fbclid')) cur = { site: 'meta' };                // FB／IG／Threads 的連結會自己加 fbclid，但不一定帶來源網站
+      }
+    } catch (x) { cur = null; }
+    if (cur) Object.keys(cur).forEach((k) => { if (!cur[k]) delete cur[k]; });
+    let st = null; try { st = window.localStorage; } catch (x) { st = null; }
+    if (cur && Object.keys(cur).length) { try { st.setItem(K, JSON.stringify({ ...cur, t: Date.now() })); } catch (x) { /* 無痕模式 */ } return cur; }
+    try {
+      const v = JSON.parse(st.getItem(K) || 'null');
+      if (v && Date.now() - v.t < DAYS * 864e5) { delete v.t; return v; }
+    } catch (x) { /* 沒有或壞掉 */ }
+    return null;
+  })();
+
+  // ---------- Google Analytics（後台填了 Google 代碼 ID 才載入）----------
+  // 12/8 23:45 會長另開一組 GA：Google 現在給的安裝碼是 GTM- 開頭的 Google 代碼（gtm.js）；舊的 G- 評估 ID（gtag.js）也支援。
+  // 只送頁面網址：# 後面（訂單連結）本來就不送，? 後面只留 utm_ 來源標記；不送姓名、手機、Email、訂單編號；關掉廣告相關功能。
+  // 後台和掃描器不載入；測試環境不載入。GA 載入前的事件先排隊，載好再送；確定沒有 GA 就丟掉。
+  const GAQ = []; let gaOff = false;
+  const pageLoc = () => {
+    const keep = new URLSearchParams();
+    try { new URLSearchParams(location.search).forEach((v, k) => { if (/^utm_[a-z]+$/.test(k)) keep.append(k, v); }); } catch (x) { /* 沒有參數 */ }
+    const q = keep.toString();
+    return location.origin + location.pathname + (q ? '?' + q : '');
+  };
+  GS.gaOff = () => { if (!GS._ga) { gaOff = true; GAQ.length = 0; } };
+  GS.ga = (raw) => {
+    const id = String(raw || '').trim().toUpperCase();
+    if (GS._ga || /\/admin\//.test(location.pathname)) return;
+    if (!/^(G|GT|GTM)-[A-Z0-9]{4,15}$/.test(id) || (GS.api && GS.api.isTest)) { GS.gaOff(); return; }
+    GS._ga = id; GS._gaReady = false; gaOff = false;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
+    const cfg = { page_location: pageLoc(), page_referrer: (document.referrer || '').split(/[?#]/)[0], allow_google_signals: false, allow_ad_personalization_signals: false };
     window.gtag('js', new Date());
-    window.gtag('config', id, {
-      page_location: location.origin + location.pathname, page_referrer: (document.referrer || '').split(/[?#]/)[0],
-      allow_google_signals: false, allow_ad_personalization_signals: false,
-    });
-    const sc = document.createElement('script'); sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    let src;
+    if (id.startsWith('G-')) { window.gtag('config', id, cfg); src = 'https://www.googletagmanager.com/gtag/js?id='; }
+    else { window.gtag('set', cfg); src = 'https://www.googletagmanager.com/gtm.js?id='; }
+    const sc = document.createElement('script'); sc.async = true; sc.src = src + encodeURIComponent(id);
+    sc.onload = () => setTimeout(() => { GS._gaReady = true; GAQ.splice(0).forEach(([n, p]) => window.gtag('event', n, p)); }, 0);
     document.head.appendChild(sc);
   };
-  GS.track = (name, params) => { if (GS._ga && window.gtag) window.gtag('event', name, params || {}); };
+  // 事件名稱和參數只放固定的代號、數字（不放同學填的任何內容）
+  GS.track = (name, params) => {
+    const p = params || {};
+    if (GS._ga && GS._gaReady && window.gtag) window.gtag('event', name, p);
+    else if (!gaOff && GAQ.length < 60) GAQ.push([name, p]);
+  };
+  // 常見問題、預購須知展開了哪一題（題目是頁面上固定的文字）
+  document.addEventListener('toggle', (ev) => {
+    const d = ev.target;
+    if (!(d && d.matches && d.matches('details.acc') && d.open)) return;
+    const q = d.querySelector('summary .q');
+    GS.track('faq_open', { question: ((q && q.textContent) || d.id || '').trim().slice(0, 80) });
+  }, true);
 
   GS.applyContent = (cat) => {
     const ct = (cat && cat.content) || {};
@@ -176,7 +232,7 @@
     if (ct.title) GS.$$('[data-c="title"]').forEach((el) => { el.textContent = ct.title; });
     if (cat && cat.test_mode && GS.api && !GS.api.isTest) GS.trialStrip();
     GS.notice(ct.announcement);
-    if (ct.ga4_id) GS.ga(ct.ga4_id);
+    if (ct.ga4_id) GS.ga(ct.ga4_id); else GS.gaOff();
     document.dispatchEvent(new CustomEvent('gs:content', { detail: cat }));
   };
   // 頁面最上方的公告（後台填了才出現）
@@ -267,10 +323,10 @@ ${mem ? `<li>${e(GS.pn('member'))} ${GS.money(cat ? cat.price_member : 340)}：�
     return `
 <ul>
 <li>用途：處理這次預購的訂單、會費優惠價確認、對帳、領取（可以掃學生證找訂單）和寄送、退款，以及這筆訂單的通知。</li>
-<li>資料：姓名、手機、Email、轉帳末五碼；選填的訂購人學號、繳會費同學學號和姓名（只存無法還原的雜湊值）；寄送時的收件人和門市。</li>
+<li>資料：姓名、手機、Email、轉帳末五碼；選填的訂購人學號、繳會費同學學號和姓名（只存無法還原的雜湊值）；寄送時的收件人和門市；你是從哪個連結點進來的（例如 IG 或 LINE 的貼文，只用來統計宣傳效果）。</li>
 <li>保存：全部交貨和退款處理完${days ? ` ${e(days)} 天後` : '後'}刪除。資料放在 Supabase、Gmail 和 Cloudflare 的雲端服務，只有負責的幹部看得到；寄送資料會給 7-11 寄件，不會給廠商或其他人。</li>
 <li>你可以私訊 IG ${e(s.instagram)} 或寄信到 ${e(s.email)}，查詢、更正或刪除你的資料。必填的資料不填就沒辦法下單。</li>
-</ul>${C.content && C.content.ga4_id ? '<p>網站用 Google Analytics 統計瀏覽人數，不會傳送你的姓名、手機、Email 或訂單編號。</p>' : ''}${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;
+</ul>${C.content && C.content.ga4_id ? '<p>網站用 Google Analytics 統計瀏覽人數和大家從哪裡點進來，不會傳送你的姓名、手機、Email 或訂單編號。</p>' : ''}${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;
   };
 
   // 頁內確認視窗（預覽頁的框架會擋掉 confirm／alert）

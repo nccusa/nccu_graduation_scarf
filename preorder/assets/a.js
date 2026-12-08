@@ -16,7 +16,7 @@
   const hero = $('#hero'), pin = $('.pin'), bot = $('#botrow');
   // 12/8 21:07 會長：跟著捲動播、轉慢一點（捲動距離加長），捲到快結束時可以按「重播」回到開頭
   GS.Intro.scroll({ host: hero, box: $('#film'), base: 'assets/', replay: $('#replay'), cue: $('#cue') });
-  $('#cta').addEventListener('click', () => GS.Intro.markSeen());
+  $('#cta').addEventListener('click', () => { GS.Intro.markSeen(); GS.track('cta_click', { where: 'hero' }); });
   // 直式排版（手機、接近正方形的視窗）：攝影棚只佔上面，下緣停在標題上方
   const stacked = matchMedia('(max-width:899px),(max-aspect-ratio:13/10)');
   const fit = () => {
@@ -30,7 +30,7 @@
     GS.$$('.thumbs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     const img = $('#gimg'); img.src = b.dataset.src; img.alt = b.dataset.alt; $('#gcap').textContent = b.dataset.cap;
   }));
-  $('#cta2').addEventListener('click', () => GS.Intro.markSeen());
+  $('#cta2').addEventListener('click', () => { GS.Intro.markSeen(); GS.track('cta_click', { where: 'gallery' }); });
 
   // ---------- 下單 ----------
   O.onChange((x) => {
@@ -71,19 +71,29 @@
     try { await O.ready; } catch (x) { return; }
     const bad = O.validate();
     const fe = $('#form-err');
-    if (bad) { fe.textContent = '有幾個地方還沒填好，請看紅字。'; fe.hidden = false; bad.focus(); return; }
+    if (bad) {
+      fe.textContent = '有幾個地方還沒填好，請看紅字。'; fe.hidden = false; bad.focus();
+      // GA：哪個欄位最常填錯（只送欄位代號，例如 b-phone、m-sid，不送填的內容）
+      GS.track('form_error', { field: String(bad.id || bad.name || 'unknown').replace(/-\d+$/, ''), count: GS.$$('#form [aria-invalid="true"]').length });
+      return;
+    }
     fe.hidden = true;
     // 有填會員：先請伺服器比對（要過人機驗證），摘要上逐位顯示結果、金額照比對結果算
     const go = $('#go'), lab = go.textContent;
     if (O.estimate().filled) {
       go.disabled = true; go.textContent = '比對會費名單中…';
-      try { await O.precheck(); }
-      catch (x) { fe.textContent = '會費名單沒有比對成功：' + (x.message || '連線問題') + '。'; fe.hidden = false; go.disabled = false; go.textContent = lab; return; }
+      try {
+        const pc = await O.precheck();
+        // GA：會費名單比對結果（只送結果和人數，不送學號姓名）
+        if (pc) GS.track('member_check', { result: pc.unverified ? 'unverified' : pc.limited ? 'limited' : pc.matched === pc.members ? 'all_matched' : pc.matched ? 'some_matched' : 'none_matched', members: pc.members || 0, matched: pc.matched || 0 });
+      }
+      catch (x) { fe.textContent = '會費名單沒有比對成功：' + (x.message || '連線問題') + '。'; fe.hidden = false; go.disabled = false; go.textContent = lab; GS.track('member_check', { result: 'error', reason: O.errCode(x) }); return; }
       go.disabled = false; go.textContent = lab;
     }
     $('#c-body').innerHTML = O.confirmHtml();
     GS.Info.bind($('#c-body'));
     dlg.showModal();
+    GS.track('view_summary', { delivery: O.st.delivery, payment_type: O.st.pay, quantity: O.st.qty });
   });
   dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
   $('#send').addEventListener('click', (ev) => O.submit(ev.currentTarget));
@@ -101,6 +111,10 @@
     document.body.style.setProperty('--bar', show && innerWidth < 900 ? '72px' : '0px');
   };
   const io = new IntersectionObserver((ents) => { ents.forEach((x) => seen.set(x.target, x.isIntersecting)); upd(); });
+  cta.addEventListener('click', () => GS.track('cta_click', { where: 'mobile_bar' }));
+  // GA：開始填表（第一次點到表單裡的欄位）
+  const startForm = () => { form.removeEventListener('focusin', startForm); form.removeEventListener('change', startForm); GS.track('begin_checkout', { currency: 'TWD' }); };
+  form.addEventListener('focusin', startForm); form.addEventListener('change', startForm);
   [heroRow, form, tot].forEach((el) => el && io.observe(el));
   more.addEventListener('click', () => { det.hidden = !det.hidden; more.setAttribute('aria-expanded', String(!det.hidden)); more.textContent = det.hidden ? '明細' : '收起'; });
   const isText = (t) => t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['radio', 'checkbox', 'button'].includes(t.type)));

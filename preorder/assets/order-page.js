@@ -6,6 +6,16 @@
   const S = C.seller;
   $('#foot').innerHTML = `<div class="in"><div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div><p>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p><p id="keynote" hidden>這一頁的網址等於這筆訂單的鑰匙，請不要轉給別人。</p></div>`;
 
+  // 舊式 ?t= 連結：先把訂單鑰匙移到 # 後面（網址列和 GA 看得到的網址就不會有它）
+  try {
+    const q0 = new URLSearchParams(location.search), t0 = q0.get('t');
+    if (t0) {
+      q0.delete('t'); const h0 = new URLSearchParams(location.hash.replace(/^#/, '')); if (!h0.get('t')) h0.set('t', t0);
+      history.replaceState(null, '', location.pathname + (q0.toString() ? '?' + q0 : '') + '#' + h0);
+    }
+  } catch (x) { /* 舊瀏覽器 */ }
+  // GA：訂單頁做了什麼（只送動作代號）
+  const act = async (name, pr) => { const r = await pr; GS.track('order_action', { action: name }); return r; };
   function tokenFromUrl() {
     const h = new URLSearchParams(location.hash.replace(/^#/, ''));
     const q = new URLSearchParams(location.search);
@@ -34,9 +44,10 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
       const btn = $('#lk button'); btn.disabled = true;
       try {
         const list = await GS.api.findOrders($('#lk-phone').value, $('#lk-email').value);
+        GS.track('order_lookup', { result: list.length ? 'found' : 'none' });
         $('#lk-res').innerHTML = list.length ? `<h2 class="h3" style="margin-top:28px">找到 ${list.length} 筆</h2><ul class="olist">${list.map((o) => `<li><a href="order.html#t=${e(o.token)}"><span><b class="num">${e(o.order_no)}</b>　${o.qty} 條・${o.delivery === 'ship' ? '寄送' : '辦公室領取'}<br><span class="muted small">${GS.dt(o.created_at)} 下單</span></span><span class="r">${e(o.status_label)}<br><b class="num">${GS.money(o.total)}</b></span></a></li>`).join('')}</ul>`
           : '<p class="note">找不到訂單。請確認手機和 Email 是下單時填的；還是找不到的話，私訊學生會 IG，告訴我們你的姓名和大約下單時間。</p>';
-      } catch (err) { er.textContent = err.message; er.hidden = false; }
+      } catch (err) { er.textContent = err.message; er.hidden = false; GS.track('order_lookup', { result: 'error' }); }
       btn.disabled = false;
     });
   }
@@ -226,12 +237,12 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
       ev.preventDefault();
       const v = $('#cs-slot').value, er = $('#cs-err');
       if (!v) { er.textContent = '請選一個時段'; er.hidden = false; return; }
-      try { render(await GS.api.updateCashSession(token, v)); } catch (err) { er.textContent = err.message; er.hidden = false; }
+      try { render(await act('cash_session', GS.api.updateCashSession(token, v))); } catch (err) { er.textContent = err.message; er.hidden = false; }
     });
     const rp = $('#rp');
     if (rp) rp.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      try { render(await GS.api.reportTransfer(token, { bank: $('#rp-bank').value, last5: $('#rp-last5').value })); }
+      try { render(await act('report_transfer', GS.api.reportTransfer(token, { bank: $('#rp-bank').value, last5: $('#rp-last5').value }))); }
       catch (err) { const er = $('#rp-err'); er.textContent = err.message; er.hidden = false; }
     });
     const chg = $('#chg');
@@ -242,7 +253,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
         const dv = ($('input[name=dv]:checked', chg) || $('input[name=dv]', chg)).value;
         const p = { delivery: dv };
         if (dv === 'ship') p.shipment = { recipient_name: $('#c-rn').value, recipient_phone: $('#c-rp').value, store_id: $('#c-sid').value, store_name: $('#c-sn').value };
-        try { render(await GS.api.updateDelivery(token, p)); }
+        try { render(await act('update_delivery', GS.api.updateDelivery(token, p))); }
         catch (err) { const er = $('#chg-err'); er.textContent = err.message; er.hidden = false; }
       });
     }
@@ -255,13 +266,13 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
         ev.preventDefault();
         const v = GS.cleanEmail($('#em-in').value), c = GS.emailCheck(v), er = $('#em-err');
         if (!v || c.block) { er.textContent = c.msg || '請填 Email'; er.hidden = false; return; }
-        try { render(await GS.api.updateEmail(token, v)); } catch (err) { er.textContent = err.message; er.hidden = false; }
+        try { render(await act('update_email', GS.api.updateEmail(token, v))); } catch (err) { er.textContent = err.message; er.hidden = false; }
       });
     }
     const cb = $('#cancel');
     if (cb) cb.addEventListener('click', async () => {
       if (!(await GS.ask(`確定要取消訂單 ${o.order_no}？取消後不能恢復，要買的話要重新下單。`, '取消訂單', '不取消'))) return;
-      try { render(await GS.api.cancelOrder(token)); } catch (err) { GS.say(err.message); }
+      try { render(await act('cancel', GS.api.cancelOrder(token))); } catch (err) { GS.say(err.message); }
     });
     const tp = $('#testpay');
     if (tp) tp.addEventListener('click', async () => { try { render(await GS.api.testPay(token)); } catch (err) { GS.say(err.message); } });
@@ -272,9 +283,10 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     if (!t) { lookupView(); return; }
     try {
       const o = await GS.api.getOrder(t);
-      if (!o) { lookupView('這個連結找不到訂單，可能網址不完整。可以用手機和 Email 查詢。'); return; }
+      if (!o) { lookupView('這個連結找不到訂單，可能網址不完整。可以用手機和 Email 查詢。'); GS.track('order_view', { status: 'not_found' }); return; }
       GS.rememberToken(t);
       render(o);
+      GS.track('order_view', { status: o.status, is_new: isNew() ? 1 : 0 });
     } catch (err) { view.innerHTML = `<p class="err box" role="alert" style="margin-top:24px">抱歉，現在讀不到訂單（${e(err.message)}）。請重新整理頁面；一直不行的話請私訊學生會 IG。</p>`; }
   }
 

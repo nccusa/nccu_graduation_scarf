@@ -154,7 +154,7 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
       const x = estimate();
       el.innerHTML = `<div class="total"><span><span class="lab">預估金額</span><br><span class="small muted">${e(x.text)}</span></span><span class="amt">${GS.money(x.total)}</span></div>`;
     },
-    // 送出按鈕前的三句重點（詳細的在「下單前要知道的事」）
+    // 送出按鈕前的三句重點（詳細的在「注意事項」）
     know3(el) {
       el.innerHTML = `<ul class="know3">
 <li>滿 <b>${g('threshold', 300)} 條</b>才製作，沒滿全額退款</li>
@@ -240,6 +240,7 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
         return m ? { member_sid: m.sid.trim(), member_name: m.name.trim() } : {};
       }),
       shipment: ship ? { recipient_name: fv('r-name'), recipient_phone: fv('r-phone'), store_id: fv('r-store'), store_name: fv('r-store-name') } : null,
+      ref: GS.ref || undefined,   // v8：從哪個連結進來（common.js 記在這台裝置 30 天）
     };
   }
 
@@ -326,17 +327,38 @@ ${pcValid() ? `<dt>會費名單比對</dt><dd>${memberResultHtml()}</dd>` : ''}
       GS.rememberToken(r.lookup_token);
       try { localStorage.removeItem(DRAFT); } catch (x) { /* 無痕模式 */ }
       const x = estimate();
-      GS.track('purchase', { currency: 'TWD', value: x.total, items: [{ item_name: '政大美式畢業領巾', quantity: x.qty }] });
+      // GA 的 purchase＝送出訂單（還沒付款）；實際收款看後台
+      GS.track('purchase', { currency: 'TWD', value: x.total, delivery: st.delivery, payment_type: st.pay, member_qty: x.nMem || 0,
+        items: [{ item_name: '政大美式畢業領巾', quantity: x.qty }] });
       setTimeout(() => { location.href = 'order.html#t=' + r.lookup_token + '&new=1'; }, GS._ga ? 300 : 0);
     } catch (x) {
       er.textContent = '抱歉，訂單沒有送出：' + (x && x.message ? x.message : '連線有問題') + '。你填的資料都還在，可以改好再送一次；一直不行的話請私訊學生會 IG。';
+      GS.track('submit_error', { reason: GS.Order.errCode(x) });
       captchaReset();
       er.hidden = false; btn.disabled = false; btn.innerHTML = label; sending = false;
     }
   }
 
+  // GA 用：錯誤分類成固定代號（不送錯誤訊息原文，裡面可能有同學填的東西）
+  const errCode = (x) => {
+    const m = String((x && x.message) || '');
+    if (!m || /Failed to fetch|NetworkError|Load failed|連線/.test(m)) return 'network';
+    if (/截止|還沒開始|暫停/.test(m)) return 'sales_closed';
+    if (/1 小時|太多/.test(m)) return 'rate_limit';
+    if (/人機|驗證/.test(m)) return 'captcha';
+    if (/信箱網域|Email/.test(m)) return 'email';
+    if (/手機/.test(m)) return 'phone';
+    if (/學號|姓名|會費/.test(m)) return 'member';
+    if (/門市|收件人|寄送/.test(m)) return 'shipment';
+    if (/時段|現金/.test(m)) return 'cash_slot';
+    if (/末五碼|轉帳/.test(m)) return 'transfer';
+    if (/名額|數量|條/.test(m)) return 'quantity';
+    if (/重新整理/.test(m)) return 'reload';
+    return 'other';
+  };
+
   GS.Order = {
-    get cat() { return cat; }, st, estimate, memberList, validate, payload, confirmHtml, submit, setQty, precheck,
+    get cat() { return cat; }, st, estimate, memberList, validate, payload, confirmHtml, submit, setQty, precheck, errCode,
     render(root) { Object.keys(R).forEach((k) => $$(`[data-block="${k}"]`, root).forEach(R[k])); },
     onChange(fn) { subs.push(fn); },
     // 讀規則；回傳 catalog（讀不到時丟錯）

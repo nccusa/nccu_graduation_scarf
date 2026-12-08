@@ -1,17 +1,19 @@
 // 開場動畫：學生會自己的 Blender 模型（v40 落台動畫）放進攝影棚重新渲染（v48，2026-12-08：第一格就有領巾、全解析度）；
 // 領巾從上方飄下來落到假人台上，鏡頭從背面繞到正面，再推近到軀幹。只有定案的款式：品牌藍底、白色刺繡、左邊英文圓形校徽、右邊直式書法校名。
 // 畫面整面鋪滿（像照片當背景），不淡邊：寬畫面用橫幅那一套，手機和接近正方形的畫面用正中間裁出的直式那一套。
-// 兩種播法：'scroll' 跟著捲動播（像畢業領巾實驗室），'auto' 自動播一次（約 3 秒，可以跳過）。
-// 只有第一次進站的人會看到；看過、跳過，或系統設定「減少動態」的人直接看到最後一格。
+// 播法：'play'（12/8 20:54 會長：動畫不會動、畫質低、要轉久一點、要可以重播）一進來就自動播完整段（約 8 秒），播完可以按「重播」；
+//   每次進站都播，不擋住頁面；系統設定「減少動態」的人先看到最後一格，按重播才播。
+// 舊的播法還留著給 b、c 版：'scroll' 跟著捲動播，'auto' 蓋住頁面自動播一次（只有第一次進站的人會看到）。
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
   const KEY = 'gs_intro_v48f', NF = 72;  // 12/8 換成 Mac 算的 v48 正式渲染：換新 KEY，看過舊版的人會再播一次
-  // 先載小圖（很快就能播），背景再換成高解析度（hd/ 資料夾）；省流量模式或很慢的網路只用小圖
+  // 一般網路直接載高解析度那套（電腦 hd/ 1920×1080、手機 m/hd/ 1100×1300）；省流量模式或很慢的網路才用小圖
   const HD = (() => { const c = navigator.connection; return !(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); })();
+  const V = '?v=48g';  // 換圖時改這裡，避免手機用到舊的快取
   // 一進來先自動播一小段（領巾往下掉），之後才跟著捲動；捲動從這一格接著播
   const AUTO_P = 0.16, AUTO_MS = 1100;
-  const SETS = { wide: { dir: 'intro/', w: 1920, h: 1080 }, tall: { dir: 'intro/m/', w: 1100, h: 1300 } };
+  const SETS = { wide: { dir: 'intro/', hd: 'intro/hd/', w: 1920, h: 1080 }, tall: { dir: 'intro/m/', hd: 'intro/m/hd/', w: 1100, h: 1300 } };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   // 瀏覽器不讓存資料時（部分無痕模式、內嵌頁面），改記在這個分頁裡；都不行就當作沒看過，照樣播
@@ -23,57 +25,58 @@
   // 寬於 5:4 用橫幅，否則用直式
   const pick = (w, h) => (w / Math.max(1, h) > 1.25 ? 'wide' : 'tall');
 
-  // 一個畫布：給它進度 0～1，畫出那一格；畫面鋪滿外框（多出來的裁掉），對齊點 ay（0＝上、0.5＝中）
+  // 一個畫布：給它進度 0～1，畫出那一格（兩格之間淡入下一格，播慢一點也順）；畫面鋪滿外框（多出來的裁掉），對齊點 ay（0＝上、0.5＝中）
   function Film(box, base, opt) {
     const ay = (opt && opt.ay != null) ? opt.ay : 0.5;
     const cv = document.createElement('canvas');
     cv.setAttribute('aria-hidden', 'true');
     box.appendChild(cv);
     const cx = cv.getContext('2d');
-    let set = null, frames = [], still = null, last = 1, mode = 'still', gen = 0, job = Promise.resolve(), hdw = 0;
+    let set = null, frames = [], got = [], upto = -1, still = null, last = 1, mode = 'still', gen = 0, job = Promise.resolve();
     function size() {
       const r = box.getBoundingClientRect();
-      // 大畫面限制總像素，避免捲動時卡頓
+      // 大畫面限制總像素，避免播放時卡頓
       const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / Math.max(1, r.width * r.height)));
       cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
       const want = pick(r.width, r.height);
-      if (want !== set) { set = want; frames = new Array(NF); still = null; gen++; job = mode === 'seq' ? fetchSeq() : fetchStill(); }
+      if (want !== set) { set = want; frames = new Array(NF); got = new Array(NF); upto = -1; still = null; gen++; job = mode === 'seq' ? fetchSeq() : fetchStill(); }
       draw(last);
     }
     if (window.ResizeObserver) new ResizeObserver(() => size()).observe(box);
     function frameAt(i) { for (let d = 0; d < NF; d++) { if (frames[i - d]) return frames[i - d]; if (frames[i + d]) return frames[i + d]; } return still; }
-    function put(img) {
+    function put(img, alpha) {
       if (!img || !set) return;
       const S = SETS[set], W = cv.width, H = cv.height, k = Math.max(W / S.w, H / S.h), w = S.w * k, h = S.h * k;
+      cx.globalAlpha = alpha == null ? 1 : alpha;
       cx.drawImage(img, (W - w) / 2, (H - h) * ay, w, h);
+      cx.globalAlpha = 1;
     }
     function draw(p) {
       last = p;
-      // 最後一格換成高解析度的同一個畫面
-      const img = p >= 0.999 && still ? still : frameAt(Math.round(p * (NF - 1)));
-      if (img) put(img);
+      if (p >= 0.999 && still) { put(still); return { stage: 2, turn: p }; }  // 最後一格換成品質最好的正面
+      const x = p * (NF - 1), i = Math.min(NF - 1, Math.floor(x)), f = x - i;
+      put(frames[i] || frameAt(i));
+      if (f > 0.02 && frames[i + 1]) put(frames[i + 1], f);
       return { stage: p < 0.55 ? 0 : p < 0.92 ? 1 : 2, turn: p };
     }
-    const url = (name) => base + SETS[set].dir + name + '?v=48f';  // 換圖時改這裡，避免手機用到舊的快取
+    const url = (name) => base + SETS[set].dir + name + V;
+    const furl = (name) => base + (HD ? SETS[set].hd : SETS[set].dir) + name + V;
+    const mark = (i) => { got[i] = true; while (upto + 1 < NF && got[upto + 1]) upto++; };
     async function fetchStill() { const g = gen; const im = await loadImg(url('front.webp')); if (g === gen) { still = im; draw(last); } }
+    // 依序載（播放是從頭往後，先載前面的）；某一格載不到就跳過，不卡住
     async function fetchSeq() {
       const g = gen;
-      const first = loadImg(url('f00.webp')).then((im) => { if (g === gen) { frames[0] = im; draw(last); } });
       const st = loadImg(url('front.webp')).then((im) => { if (g === gen) { still = im; if (last >= 0.999) draw(last); } });
-      await first;
-      const order = [], have = new Set([0]);
-      for (const step of [8, 4, 2, 1]) for (let i = 0; i < NF; i += step) if (!have.has(i)) { have.add(i); order.push(i); }
-      let n = 0;
-      const worker = async () => { while (n < order.length && g === gen) { const i = order[n++]; const im = await loadImg(url('f' + String(i).padStart(2, '0') + '.webp')); if (g === gen) frames[i] = im; } };
+      const first = await loadImg(furl('f00.webp'));
+      if (g !== gen) return;
+      frames[0] = first; mark(0); draw(last);
+      let n = 1;
+      const worker = async () => { while (n < NF && g === gen) { const i = n++; const im = await loadImg(furl('f' + String(i).padStart(2, '0') + '.webp')); if (g === gen) { frames[i] = im; mark(i); } } };
       await Promise.all([st, ...Array.from({ length: 6 }, worker)]);
-      // 小圖都到了：畫面比小圖大的話，背景換成高解析度
-      if (!HD || g !== gen || cv.width <= (set === 'wide' ? 1155 : 550) * 1.15) return;
-      let m = 0; const hd = [...Array(NF).keys()];
-      const hw = async () => { while (m < hd.length && g === gen) { const i = hd[m++]; const im = await loadImg(url('hd/f' + String(i).padStart(2, '0') + '.webp')); if (im && g === gen) { frames[i] = im; hdw++; if (Math.round(last * (NF - 1)) === i) draw(last); } } };
-      await Promise.all(Array.from({ length: 3 }, hw));
     }
     return {
       cv, size, draw,
+      ready() { return upto < 0 ? -1 : upto / (NF - 1); },  // 從頭連續載好到哪裡（0～1）
       still() { mode = 'still'; last = 1; if (!set) size(); else job = fetchStill(); return job; },
       load() { mode = 'seq'; last = 0; if (!set) size(); else job = fetchSeq(); return job; },
     };
@@ -81,6 +84,37 @@
 
   GS.Intro = {
     seen, markSeen, forget, RM, Film,
+    // 一進來自動播完整段；replay 是「重播」按鈕（播完才出現）
+    play({ host, box, base, ay, duration, replay }) {
+      const film = Film(box, base, { ay });
+      host.classList.add('done');
+      addEventListener('resize', () => film.size());
+      const D = duration || 8000;
+      const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+      let raf = 0, seq = false;
+      const run = () => {
+        if (!seq) { seq = true; film.load(); }
+        cancelAnimationFrame(raf);
+        if (replay) replay.hidden = true;
+        let t = 0, prev = 0;
+        const tick = (now) => {
+          const dt = prev ? Math.min(now - prev, 100) : 0; prev = now;
+          // 網路慢的時候等下一格載好再往下播，不跳到還沒載好的格
+          if (film.ready() >= ease(clamp((t + dt) / D, 0, 1)) - 1e-6) t += dt;
+          film.draw(ease(clamp(t / D, 0, 1)));
+          if (t < D) raf = requestAnimationFrame(tick);
+          else { film.draw(1); markSeen(); if (replay) replay.hidden = false; }
+        };
+        raf = requestAnimationFrame(tick);
+      };
+      if (replay) replay.addEventListener('click', run);
+      if (RM) { film.still().then(() => { if (replay) replay.hidden = false; }); return film; }
+      seq = true;
+      const loading = film.load();
+      // 等開頭幾格載好再開始（最多等 1.2 秒，之後邊播邊載）
+      Promise.race([loading, new Promise((r) => setTimeout(r, 1200))]).then(run);
+      return film;
+    },
     // 跟著捲動播：host 是很高的 section，裡面的 .pin 會黏在畫面上
     scroll({ host, box, base, onFrame, ay }) {
       const film = Film(box, base, { ay });

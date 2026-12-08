@@ -16,7 +16,7 @@ window.GS_CONFIG = {
     orderFunction: 'https://elcphnjrswnclggxjlbd.supabase.co/functions/v1/gs-order',  // 建立訂單的 Edge Function（gs-order），它會先驗證 Turnstile
   },
   turnstileSiteKey: '', // Cloudflare Turnstile 的 site key（正式上線時填；沒填就不顯示驗證）
-  siteUrl: 'https://nccusa.github.io/nccu_graduation_scarf/preorder/',  // 信件裡的訂單連結會用到
+  siteUrl: 'https://nccusa.tw/scarf/preorder/',  // 信件裡的訂單連結會用到
 
   // ---------- 首屏 ----------
   // 畢業領巾實驗室調查的結果（Supabase responses 資料表，2026-12-06 查詢；調查 11/30 截止）

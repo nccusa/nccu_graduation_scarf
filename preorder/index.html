@@ -26,13 +26,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="品牌藍底、白色刺繡的政大美式畢業領巾，掛在攝影棚裡的假人台上（示意圖）">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="assets/fonts/sans-400.woff2?v=22" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/sans-900.woff2?v=22" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/grot-800.woff2?v=22" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/intro/hd/f00.webp?v=48g" as="image" media="(min-aspect-ratio: 5/4)">
-<link rel="preload" href="assets/intro/m/hd/f00.webp?v=48g" as="image" media="(max-aspect-ratio: 5/4)">
-<link rel="stylesheet" href="assets/base.css?v=20261208y">
-<link rel="stylesheet" href="assets/a.css?v=20261208y">
+<link rel="preload" href="assets/fonts/sans-400.woff2?v=23" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-900.woff2?v=23" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/grot-800.woff2?v=23" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/intro/hd/f00.webp?v=48g" as="fetch" crossorigin media="(min-aspect-ratio: 5/4)">
+<link rel="preload" href="assets/intro/m/hd/f00.webp?v=48g" as="fetch" crossorigin media="(max-aspect-ratio: 5/4)">
+<link rel="stylesheet" href="assets/base.css?v=20261208z">
+<link rel="stylesheet" href="assets/a.css?v=20261208z">
 </head>
 <body>
 <a class="skip" href="#order">跳到預購表單</a>
@@ -40,7 +40,9 @@
 <section class="hero" id="hero" aria-label="政大美式畢業領巾">
   <div class="pin">
     <div class="stage"><div class="film" id="film"></div></div>
-    <button type="button" class="replay" id="replay" hidden><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 2.5v3.8h3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>重播</button>
+    <!-- 12/8 22:21 會長：重播有點醜、要提示大家往下滑 → 右邊同一個位置的直排小字：一開始「往下滑」，播完換成「重播」 -->
+    <button type="button" class="cue" id="cue" tabindex="-1" aria-label="往下滑，看領巾落到假人台上"><span class="t">往下滑</span><span class="ln" aria-hidden="true"></span></button>
+    <button type="button" class="replay" id="replay" hidden><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.8-4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M5 2.5v3.8h3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="t">重播</span></button>
     <div class="pin-in">
       <div class="toprow">
         <div class="mid">
@@ -139,13 +141,13 @@
   <div class="sheet-f"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" data-close>回去修改</button><button type="button" class="btn btn-primary" style="flex:1" id="send">送出訂單</button></div></div>
 </dialog>
 
-<script src="assets/config.js?v=20261208y"></script>
-<script src="assets/api.js?v=20261208y"></script>
-<script src="assets/common.js?v=20261208y"></script>
-<script src="assets/info.js?v=20261208y"></script>
-<script src="assets/core.js?v=20261208y"></script>
-<script src="assets/intro.js?v=20261208y"></script>
-<script src="assets/a.js?v=20261208y"></script>
+<script src="assets/config.js?v=20261208z"></script>
+<script src="assets/api.js?v=20261208z"></script>
+<script src="assets/common.js?v=20261208z"></script>
+<script src="assets/info.js?v=20261208z"></script>
+<script src="assets/core.js?v=20261208z"></script>
+<script src="assets/intro.js?v=20261208z"></script>
+<script src="assets/a.js?v=20261208z"></script>
 <script>GS.registerSW();</script>
 </body>
 </html>

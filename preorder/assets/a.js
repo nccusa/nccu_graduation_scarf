@@ -15,7 +15,7 @@
   // ---------- 開場：整面攝影棚，跟著捲動，領巾落到假人台上 ----------
   const hero = $('#hero'), pin = $('.pin'), bot = $('#botrow');
   // 12/8 21:07 會長：跟著捲動播、轉慢一點（捲動距離加長），捲到快結束時可以按「重播」回到開頭
-  GS.Intro.scroll({ host: hero, box: $('#film'), base: 'assets/', replay: $('#replay') });
+  GS.Intro.scroll({ host: hero, box: $('#film'), base: 'assets/', replay: $('#replay'), cue: $('#cue') });
   $('#cta').addEventListener('click', () => GS.Intro.markSeen());
   // 直式排版（手機、接近正方形的視窗）：攝影棚只佔上面，下緣停在標題上方
   const stacked = matchMedia('(max-width:899px),(max-aspect-ratio:13/10)');

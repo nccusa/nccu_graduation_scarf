@@ -22,10 +22,19 @@
 .pin::after{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:26%;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,.55) 55%,#fff);pointer-events:none}
 .pin-in{z-index:2}
 /* 開場重播（播完才出現）：攝影棚右上角，白底小按鈕 */
-.replay{position:absolute;z-index:4;top:18px;right:max(16px,var(--pad));display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 11px;border:1px solid rgba(20,20,20,.14);border-radius:999px;background:rgba(255,255,255,.86);color:var(--ink);font:600 13px/1 var(--sans);cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.replay:hover{background:#fff}
-.replay:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* 往下滑提示和重播（12/8 22:21 會長：重播有點醜、要提示大家往下滑）：右邊中間的直排小字，沒有框；一開始是「往下滑」，播完換成「重播」 */
+.cue,.replay{position:absolute;z-index:4;right:max(10px,calc(var(--pad) - 12px));top:40%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 9px;border:0;border-radius:999px;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cue .t,.replay .t{writing-mode:vertical-rl;font:600 12.5px/1 var(--sans);letter-spacing:.38em}
+.cue{opacity:0;pointer-events:none;transition:opacity .5s var(--std)}
+.cue.on{opacity:.9;pointer-events:auto}
+.cue .ln{position:relative;width:1px;height:44px;background:rgba(11,11,12,.18);overflow:hidden}
+.cue .ln::after{content:"";position:absolute;left:0;top:-45%;width:1px;height:45%;background:var(--ink);animation:cue-run 1.9s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes cue-run{0%{top:-45%}75%,100%{top:100%}}
+.replay{opacity:.85;transition:opacity .2s}
+.cue.on:hover,.replay:hover{opacity:1}
+.cue:focus-visible,.replay:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 .replay[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.cue .ln::after{animation:none;top:28%}}
 .botrow{position:absolute;z-index:3;left:var(--pad);right:var(--pad);bottom:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end}
 .hleft{display:grid;gap:16px;align-content:end;max-width:30em}
 .hleft .lede{font-size:15.5px;line-height:1.75;max-width:22em}

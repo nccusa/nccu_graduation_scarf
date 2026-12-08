@@ -200,6 +200,8 @@
     let src;
     if (id.startsWith('G-')) { window.gtag('config', id, cfg); src = 'https://www.googletagmanager.com/gtag/js?id='; }
     else { window.gtag('set', cfg); src = 'https://www.googletagmanager.com/gtm.js?id='; }
+    // 網址上 utm_ 以外的參數（例如 FB 自己加的 fbclid）先從網址列拿掉：新式 Google 代碼自動送的第一筆瀏覽紀錄用的是網址列（12/9 實測）
+    try { const clean = pageLoc() + location.hash; if (clean !== location.href) history.replaceState(history.state, '', clean); } catch (x) { /* 舊瀏覽器 */ }
     const sc = document.createElement('script'); sc.async = true; sc.src = src + encodeURIComponent(id);
     sc.onload = () => setTimeout(() => { GS._gaReady = true; GAQ.splice(0).forEach(([n, p]) => window.gtag('event', n, p)); }, 0);
     document.head.appendChild(sc);

@@ -351,6 +351,7 @@ ${(d.reports || []).length ? `<p class="small muted" style="margin-top:8px">同�
     // 12/8 會長：在校生可以掃學生證領取（條碼是學號，有些多一碼檢查碼；和聖誕露天電影院同一種做法），也能掃訂單頁的 QR code
     stopScan();
     m.innerHTML = page('領取', '掃同學訂單頁上的 QR code 或學生證，也可以輸入訂單編號（GS- 後面 6 碼也可以）或學號。條碼槍也能用。') + `
+<p class="note-box" style="margin-bottom:14px">現場排隊領取時，用<a href="scan.html" id="pk-scanner">全螢幕掃描器</a>比較快：鏡頭一直開著、結果整塊換色，也可以單獨加到手機主畫面。</p>
 <div class="cardx"><div class="scanbox"><div class="f"><label for="pk-no">訂單編號或學號</label><input class="input" id="pk-no" autocomplete="off" autocapitalize="characters" placeholder="GS-XXXXXX 或 學號" enterkeyhint="search"></div>
 <button type="button" class="btn-s" id="pk-go" style="min-height:56px">查詢</button><button type="button" class="btn-s ghost" id="pk-cam" style="min-height:56px">用相機掃描</button></div>
 <div class="scanwrap" id="pk-wrap" hidden><video class="scanv" id="pk-v" playsinline muted></video><p class="small muted" id="pk-msg" style="margin:8px 0 0">對準 QR code 或學生證背面的條碼</p></div></div>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant-TW" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>掃描器｜畢業領巾預購｜政大學生會</title>
+<!-- 12/8 會長：要有獨立的掃描器（照聖誕露天電影院的現場報到頁），可以單獨加到主畫面 -->
+<link rel="manifest" href="scan.webmanifest">
+<meta name="theme-color" content="#0E1626">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="領巾掃描">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/scan-apple-180.png">
+<link rel="icon" href="icons/scan-64.png">
+<link rel="stylesheet" href="../assets/base.css?v=20261208w">
+<link rel="stylesheet" href="../assets/scan.css?v=20261208x">
+</head>
+<body class="scanapp">
+
+<!-- 登入（和後台同一組帳號；在後台登入過就不用再登入） -->
+<section class="gate" id="login" hidden aria-labelledby="lt">
+  <img class="mark" src="icons/scan-192.png" alt="" width="56" height="56">
+  <h1 id="lt">領巾掃描器</h1>
+  <p class="lead">畢業領巾預購・領取和收現金</p>
+  <div id="login-body"></div>
+</section>
+
+<!-- 主畫面 -->
+<div class="app" id="app" hidden>
+  <header class="bar">
+    <span class="chip" id="who"></span>
+    <span class="mode" id="mode" hidden></span>
+    <span class="grow"></span>
+    <span class="net" id="net"><span class="nt">連線中</span></span>
+    <button class="iconbtn" id="menuBtn" type="button" aria-label="設定" data-ic="menu"></button>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="sweep" aria-hidden="true"></div>
+      <span class="pill">條碼槍也可以直接掃</span>
+      <button class="iconbtn torch" id="torchBtn" type="button" aria-label="手電筒" data-ic="torch" hidden></button>
+      <div class="msg" id="camMsg" hidden></div>
+      <div class="camhold" id="camHold"><span data-ic="pause"></span><span class="t">鏡頭暫停・看下面的結果</span><button type="button" id="rescanBtn"><span data-ic="scan"></span>重新掃描</button></div>
+    </div>
+    <section class="panel idle" id="panel" aria-live="assertive" tabindex="-1"></section>
+  </div>
+
+  <div class="dock">
+    <button class="ghost" id="findBtn" type="button"><span data-ic="keyboard"></span>輸入</button>
+    <button class="go" id="goBtn" type="button" disabled>等待掃描…</button>
+  </div>
+</div>
+
+<!-- 手動輸入 -->
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="findSheet" role="dialog" aria-modal="true" aria-labelledby="ft">
+  <div class="grab"></div>
+  <h3 id="ft">輸入訂單編號或學號</h3>
+  <form class="search" id="findForm">
+    <input id="q" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="GS-XXXXXX 或學號" enterkeyhint="search" aria-label="訂單編號或學號">
+    <button type="submit" aria-label="查詢" data-ic="search"></button>
+  </form>
+  <p class="sheet-note">訂單編號只打 GS- 後面 6 碼也可以。都沒有的話，請到後台「訂單」用姓名或手機找。</p>
+</section>
+
+<!-- 設定 -->
+<section class="sheet" id="menuSheet" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="grab"></div>
+  <h3 id="mt">設定</h3>
+  <ul class="menu">
+    <li><label><span data-ic="camera"></span>鏡頭掃描<input type="checkbox" id="optCam" checked><span class="sw"></span></label></li>
+    <li><label><span data-ic="sound"></span>提示音<input type="checkbox" id="optSound" checked><span class="sw"></span></label></li>
+    <li><label><span data-ic="vibrate"></span>震動<input type="checkbox" id="optVibe" checked><span class="sw"></span></label></li>
+    <li><a href="./#pickup"><span data-ic="home"></span>回後台</a></li>
+    <li><button type="button" id="mInstall"><span data-ic="plus"></span>加到主畫面</button></li>
+    <li><button type="button" id="mOut"><span data-ic="logout"></span>登出</button></li>
+  </ul>
+</section>
+
+<!-- iPhone 加到主畫面 -->
+<section class="sheet" id="iosSheet" role="dialog" aria-modal="true" aria-labelledby="it">
+  <div class="grab"></div>
+  <h3 id="it">加到主畫面</h3>
+  <ol class="steps">
+    <li>用 <b>Safari</b> 打開這一頁</li>
+    <li>點下方的 <span data-ic="share"></span> <b>分享</b></li>
+    <li>往下滑，點 <b>加入主畫面</b></li>
+    <li>按右上角的 <b>新增</b></li>
+  </ol>
+  <p class="sheet-note">之後從主畫面的「領巾掃描」打開就是全螢幕，也會記住登入。</p>
+  <button class="go" type="button" id="iosOk" style="width:100%;margin-top:14px">知道了</button>
+</section>
+
+<script src="../assets/config.js?v=20261208w"></script>
+<script src="../assets/common.js?v=20261208w"></script>
+<script src="../assets/api.js?v=20261208w"></script>
+<script src="../assets/vendor/supabase.js?v=2"></script>
+<script src="../assets/scan.js?v=20261208x"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});</script>
+</body>
+</html>

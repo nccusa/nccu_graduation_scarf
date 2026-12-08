@@ -10,6 +10,9 @@
   "orientation": "any",
   "background_color": "#F3F4F6",
   "theme_color": "#23417D",
+  "shortcuts": [
+    { "name": "掃描器", "short_name": "掃描器", "url": "./scan.html", "icons": [{ "src": "icons/scan-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
   "icons": [
     { "src": "icons/admin-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/admin-512.png", "sizes": "512x512", "type": "image/png" },

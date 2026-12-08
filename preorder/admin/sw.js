@@ -1,7 +1,7 @@
-// 畢業領巾預購後台：Service Worker（12/8 會長：後台要能像 App 一樣加到主畫面）
+// 畢業領巾預購後台和掃描器（scan.html）：Service Worker（12/8 會長：後台要能像 App 一樣加到主畫面）
 // 和聖誕露天電影院一樣：網頁檔一律先抓最新版（網路優先），斷線時才用快取；Supabase 的資料請求完全不經過這裡。
-const CACHE = 'gs-admin-20261208';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/admin-192.png'];
+const CACHE = 'gs-admin-20261208w';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/admin-192.png', './scan.html', './scan.webmanifest', './icons/scan-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
   self.skipWaiting();
@@ -18,5 +18,5 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(req, { cache: 'no-cache' }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match(url.pathname.endsWith('/scan.html') ? './scan.html' : './index.html'))));
 });

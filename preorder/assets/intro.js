@@ -1,9 +1,9 @@
 // 開場動畫：學生會自己的 Blender 模型（v40 落台動畫）放進攝影棚重新渲染（v48，2026-12-08：第一格就有領巾、全解析度）；
 // 領巾從上方飄下來落到假人台上，鏡頭從背面繞到正面，再推近到軀幹。只有定案的款式：品牌藍底、白色刺繡、左邊英文圓形校徽、右邊直式書法校名。
 // 畫面整面鋪滿（像照片當背景），不淡邊：寬畫面用橫幅那一套，手機和接近正方形的畫面用正中間裁出的直式那一套。
-// 播法：'play'（12/8 20:54 會長：動畫不會動、畫質低、要轉久一點、要可以重播）一進來就自動播完整段（約 8 秒），播完可以按「重播」；
-//   每次進站都播，不擋住頁面；系統設定「減少動態」的人先看到最後一格，按重播才播。
-// 舊的播法還留著給 b、c 版：'scroll' 跟著捲動播，'auto' 蓋住頁面自動播一次（只有第一次進站的人會看到）。
+// 播法：'scroll' 跟著捲動播（12/8 21:07 會長：要隨著捲動、轉慢一點，不是播影片）。每次進站都可以捲，往回捲就倒回去；
+//   捲到快結束時右上角出現「重播」，按了回到開頭再捲一次。系統設定「減少動態」的人直接看到最後一格。
+// 'play' 一進來自動播完整段（12/8 20:58 試過，會長說不要）；'auto' 蓋住頁面自動播一次（b、c 版）。
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
@@ -116,9 +116,11 @@
       return film;
     },
     // 跟著捲動播：host 是很高的 section，裡面的 .pin 會黏在畫面上
-    scroll({ host, box, base, onFrame, ay }) {
+    scroll({ host, box, base, onFrame, ay, replay }) {
       const film = Film(box, base, { ay });
-      if (RM || seen()) { host.classList.add('done'); film.still().then(() => onFrame && onFrame({ stage: 2, turn: 1 }, 1)); addEventListener('resize', film.size); return film; }
+      if (RM) { host.classList.add('done'); film.still().then(() => onFrame && onFrame({ stage: 2, turn: 1 }, 1)); addEventListener('resize', film.size); return film; }
+      // 12/8 會長：要可以重播 → 不再「看過就只給最後一格」，每次都跟著捲動；「重播」回到開頭
+      if (replay) replay.addEventListener('click', () => { scrollTo({ top: Math.max(0, scrollY + host.getBoundingClientRect().top), behavior: 'smooth' }); });
       host.classList.add('playing');
       const loading = film.load();
       let p = 0, target = 0, raf = 0, base0 = 0;
@@ -136,6 +138,7 @@
         if (Math.abs(target - p) < 0.001) p = target;
         const s = film.draw(p);
         if (onFrame) onFrame(s, p);
+        if (replay) replay.hidden = p < 0.9;
         if (p > 0.97) markSeen();
         if (p !== target) raf = requestAnimationFrame(tick);
       };

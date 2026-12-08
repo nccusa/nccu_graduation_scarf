@@ -4,8 +4,8 @@
 
 /* ---------- 海報 ---------- */
 .hero{position:relative;height:calc(100vh - var(--tp,0px));height:calc(100svh - var(--tp,0px));background:#fff}
-.hero.playing{height:320vh}
-@media (max-width:899px){.hero.playing{height:170vh}}
+.hero.playing{height:480vh}  /* 12/8 21:07 會長：轉慢一點 → 捲動距離從 320vh 加長到 480vh */
+@media (max-width:899px){.hero.playing{height:260vh}}
 .pin{position:sticky;top:0;height:calc(100vh - var(--tp,0px));height:calc(100svh - var(--tp,0px));overflow:hidden}
 .pin-in{position:relative;height:100%;max-width:1320px;margin:0 auto;padding:20px var(--pad) 22px}
 .toprow{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:start}

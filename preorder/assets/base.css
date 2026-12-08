@@ -3,12 +3,12 @@
    數字和英文用 Archivo，中文全部用思源黑體（Noto Sans TC）。字型放在網站自己的資料夾，
    只收頁面用得到的字，一次載完才顯示，不會一個字一個字換字型。 */
 
-@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=9) format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=9) format("woff2");font-weight:700;font-display:block}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=9) format("woff2");font-weight:900;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=9) format("woff2");font-weight:400;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=9) format("woff2");font-weight:600;font-display:block}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=9) format("woff2");font-weight:800;font-display:block}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=10) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=10) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=10) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=10) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=10) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=10) format("woff2");font-weight:800;font-display:swap}
 
 :root{
   --bg:#FFFFFF; --paper:#F3F4F6; --ink:#0B0B0C; --ink-2:#3A3A3E; --muted:#62646A;
@@ -65,7 +65,7 @@ h1,h2,h3,p{margin:0}
 .linkbtn{background:none;border:0;padding:0;color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
 
 /* 表單 */
-.field{display:grid;gap:6px;margin:0 0 18px}
+.field{display:grid;gap:6px;margin:0 0 18px;align-content:start}
 .field label,.lab{font-weight:700;font-size:15px;line-height:1.4}
 .opt{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
 .input{width:100%;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;font:400 16px/1.2 var(--sys);transition:border-color var(--fast)}
@@ -235,3 +235,8 @@ dialog.ask .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;ma
 .g-prog{margin:18px 0 4px}
 .btn-sm{min-height:40px;padding:8px 16px;font-size:14px}
 .actrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+
+/* v3：會員規則、比對結果 */
+.mem-rules{margin:6px 0 12px;padding-left:18px;color:var(--ink-2,#444)}.mem-rules li{margin:2px 0}
+.pc-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.pc-list li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.pc-list .ok{color:var(--navy)}.pc-note{margin:0}

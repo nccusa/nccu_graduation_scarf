@@ -49,7 +49,11 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     return 0;
   }
   function memberWhy(it) {
-    return ({ matched: '會員價', used: '這個會員學號的額度已經用過，以一般價計算', not_found: '會員資料比對不到，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用會員價', manual: '會員價（學生會人工確認）', none: '' })[it.member_check] || '';
+    return ({ matched: '會員價（領取時要本人來領，或帶這位會員的學生證）', used: '這個會員學號的額度已經被別筆訂單用掉（可能是看摘要和送出之間被用掉），以一般價計算。如果是本人，可以帶學生證到辦公室請財務把額度轉回來',
+      not_found: '會員資料比對不到，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用會員價', manual: '會員價（學生會人工確認）',
+      unverified: '送出時人機驗證沒有通過，這次沒有比對會員，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改',
+      limited: '同一個網路一小時內比對太多次，這一位沒有比對，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改',
+      transferred: '這個會員額度已經轉給會員本人的訂單，這一條改以一般價計算，差額在領取時補', none: '' })[it.member_check] || '';
   }
 
   function render(o) {
@@ -116,11 +120,11 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   <div class="pickup-code">
     <div class="qrbox">${GS.qrSvg(o.pickup_code)}</div>
     <p class="no num">${e(o.pickup_code)}</p>
-    <p class="small muted">這是領取碼，不是付款碼。預計 ${cat ? GS.date(cat.pickup_from) : '2027 年 2 月 15 日'}起到學生會辦公室出示這個畫面領取${o.items.some((i) => i.is_member_price) ? '；用會員價買的，請帶學生證' : ''}。可以截圖存起來。</p>
+    <p class="small muted">這是領取碼，不是付款碼。${e(GS.Info ? GS.Info.pickupText(cat) : '時間確定後公布')}到學生會辦公室出示這個畫面領取${o.items.some((i) => i.is_member_price) ? '。會員價的那幾條要會員本人來領，或帶那位會員的學生證；做不到的話現場補差額。同一筆訂單的會員可以各自來領自己那一條' : ''}。可以截圖存起來。</p>
   </div>
 </section>`;
     } else if (o.status === 'paid' && o.delivery === 'ship') {
-      html += `<section class="card"><h2 class="h3">寄送</h2><p>付款已確認。到貨後會在寒假寄出，寄出時會寄信給你寄件編號。</p></section>`;
+      html += `<section class="card"><h2 class="h3">寄送</h2><p>付款已確認。${e(GS.Info ? GS.Info.shipText(cat) : '貨到後依序寄出')}，寄出時會寄信給你寄件編號。</p></section>`;
     }
 
     // 明細

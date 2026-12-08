@@ -1,4 +1,4 @@
-// 開場動畫：學生會自己的 Blender 模型（v40 落台動畫）放進攝影棚重新渲染（v47）；
+// 開場動畫：學生會自己的 Blender 模型（v40 落台動畫）放進攝影棚重新渲染（v48，2026-12-08：第一格就有領巾、全解析度）；
 // 領巾從上方飄下來落到假人台上，鏡頭從背面繞到正面，再推近到軀幹。只有定案的款式：品牌藍底、白色刺繡、左邊英文圓形校徽、右邊直式書法校名。
 // 畫面整面鋪滿（像照片當背景），不淡邊：寬畫面用橫幅那一套，手機和接近正方形的畫面用正中間裁出的直式那一套。
 // 兩種播法：'scroll' 跟著捲動播（像畢業領巾實驗室），'auto' 自動播一次（約 3 秒，可以跳過）。
@@ -6,7 +6,11 @@
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
-  const KEY = 'gs_intro_v47', NF = 72;
+  const KEY = 'gs_intro_v48', NF = 72;
+  // 先載小圖（很快就能播），背景再換成高解析度（hd/ 資料夾）；省流量模式或很慢的網路只用小圖
+  const HD = (() => { const c = navigator.connection; return !(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); })();
+  // 一進來先自動播一小段（領巾往下掉），之後才跟著捲動；捲動從這一格接著播
+  const AUTO_P = 0.16, AUTO_MS = 1100;
   const SETS = { wide: { dir: 'intro/', w: 1920, h: 1080 }, tall: { dir: 'intro/m/', w: 1100, h: 1300 } };
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -14,7 +18,7 @@
   const store = () => { for (const k of ['localStorage', 'sessionStorage']) { try { const s = window[k]; s.setItem('gs_t', '1'); s.removeItem('gs_t'); return s; } catch (e) { /* 換下一個 */ } } return null; };
   const seen = () => { const s = store(); return !!s && s.getItem(KEY) === '1'; };
   const markSeen = () => { const s = store(); if (s) s.setItem(KEY, '1'); };
-  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
+  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v47', 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
   function loadImg(src) { return new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
   // 寬於 5:4 用橫幅，否則用直式
   const pick = (w, h) => (w / Math.max(1, h) > 1.25 ? 'wide' : 'tall');
@@ -26,7 +30,7 @@
     cv.setAttribute('aria-hidden', 'true');
     box.appendChild(cv);
     const cx = cv.getContext('2d');
-    let set = null, frames = [], still = null, last = 1, mode = 'still', gen = 0, job = Promise.resolve();
+    let set = null, frames = [], still = null, last = 1, mode = 'still', gen = 0, job = Promise.resolve(), hdw = 0;
     function size() {
       const r = box.getBoundingClientRect();
       // 大畫面限制總像素，避免捲動時卡頓
@@ -62,6 +66,11 @@
       let n = 0;
       const worker = async () => { while (n < order.length && g === gen) { const i = order[n++]; const im = await loadImg(url('f' + String(i).padStart(2, '0') + '.webp')); if (g === gen) frames[i] = im; } };
       await Promise.all([st, ...Array.from({ length: 6 }, worker)]);
+      // 小圖都到了：畫面比小圖大的話，背景換成高解析度
+      if (!HD || g !== gen || cv.width <= (set === 'wide' ? 1155 : 550) * 1.15) return;
+      let m = 0; const hd = [...Array(NF).keys()];
+      const hw = async () => { while (m < hd.length && g === gen) { const i = hd[m++]; const im = await loadImg(url('hd/f' + String(i).padStart(2, '0') + '.webp')); if (im && g === gen) { frames[i] = im; hdw++; if (Math.round(last * (NF - 1)) === i) draw(last); } } };
+      await Promise.all(Array.from({ length: 3 }, hw));
     }
     return {
       cv, size, draw,
@@ -77,10 +86,16 @@
       const film = Film(box, base, { ay });
       if (RM || seen()) { host.classList.add('done'); film.still().then(() => onFrame && onFrame({ stage: 2, turn: 1 }, 1)); addEventListener('resize', film.size); return film; }
       host.classList.add('playing');
-      film.load();
-      let p = 0, target = 0, raf = 0;
+      const loading = film.load();
+      let p = 0, target = 0, raf = 0, base0 = 0;
       const coarse = matchMedia('(pointer:coarse)').matches;
-      const read = () => { const span = host.offsetHeight - innerHeight; target = span > 0 ? clamp(-host.getBoundingClientRect().top / span, 0, 1) : 1; };
+      const read = () => { const span = host.offsetHeight - innerHeight; const f = span > 0 ? clamp(-host.getBoundingClientRect().top / span, 0, 1) : 1; target = Math.max(base0 + (1 - base0) * f, f >= 1 ? 1 : 0); };
+      // 自動播一小段：等前幾格載好就從第一格播到 AUTO_P，捲動從那裡接著
+      Promise.race([loading, new Promise((r) => setTimeout(r, 900))]).then(() => {
+        let t0 = 0;
+        const step = (now) => { if (!t0) t0 = now; const k = clamp((now - t0) / AUTO_MS, 0, 1); base0 = AUTO_P * (1 - Math.pow(1 - k, 3)); kick(); if (k < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
       const tick = () => {
         raf = 0;
         p += (target - p) * (coarse ? 0.5 : 0.18);

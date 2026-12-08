@@ -26,6 +26,14 @@
       });
       return handle(r);
     },
+    async precheck(p, captchaToken) {
+      // 看訂單摘要時的會員比對：一樣經過 Edge Function（驗 Turnstile、記來源），不直接叫資料庫
+      const r = await fetch(C.supabase.orderFunction, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'precheck', order: p, token: captchaToken || '' }),
+      });
+      return handle(r);
+    },
   };
   async function handle(r) {
     const text = await r.text();
@@ -40,7 +48,7 @@
     gs_get_catalog: [], gs_create_order: ['p jsonb', 'p_client jsonb'], gs_get_order: ['p_token text'],
     gs_find_orders: ['p_phone text', 'p_email text'], gs_cancel_order: ['p_token text'],
     gs_update_delivery: ['p_token text', 'p jsonb'], gs_report_transfer: ['p_token text', 'p jsonb'], gs_test_pay: ['p_token text'],
-    gs_update_email: ['p_token text', 'p_email text'],
+    gs_update_email: ['p_token text', 'p_email text'], gs_member_precheck: ['p jsonb', 'p_client jsonb'],
     // 後台
     gs_admin_whoami: [], gs_admin_overview: [], gs_admin_get_settings: [], gs_admin_update_settings: ['p jsonb', 'p_reason text'],
     gs_admin_update_content: ['p jsonb', 'p_reason text'], gs_admin_list_orders: ['p jsonb'], gs_admin_order_detail: ['p_order_no text'],
@@ -53,10 +61,14 @@
     gs_admin_set_status: ['p_order_no text', 'p_status text', 'p_reason text'], gs_admin_create_gift_order: ['p jsonb', 'p_reason text'],
     gs_admin_apply_member_price: ['p_order_no text', 'p_seq int', 'p_reason text'],
     gs_admin_import_member_hashes: ['p_rows jsonb', 'p_term text', 'p_replace boolean'],
+    // v3
+    gs_admin_cancel_candidates: [], gs_admin_cancel_warn: ['p_order_nos text[]', 'p_reason text'], gs_admin_cancel_orders: ['p_order_nos text[]', 'p_reason text'],
+    gs_admin_quota_lookup: ['p_sid text'], gs_admin_quota_transfer: ['p_sid text', 'p_to_order_no text', 'p_reason text'],
+    gs_admin_mail_status: [], gs_admin_mail_retry: ['p_ids bigint[]', 'p_reason text'], gs_admin_mail_test: [],
   };
   // 測試環境的後台身分（90_test_seed.sql 建的「測試管理員」）
   const TEST_ADMIN = '00000000-0000-4000-8000-00000000a001';
-  const TEST_DB = 'idb://gs-preorder-test-v8';
+  const TEST_DB = 'idb://gs-preorder-test-v9';
   let dbPromise = null;
   // PGlite 的程式和資料都放在網站自己的資料夾。pglite.data 包在 pglite-data.wasm 的自訂區段裡
   //（預覽頁不服務 .data 副檔名，見 tools/pack_data_wasm.py），這裡取回來交給 PGlite。
@@ -125,6 +137,7 @@
       }
     },
     async createOrder(p) { return local.rpc('gs_create_order', { p, p_client: {} }); },
+    async precheck(p) { return local.rpc('gs_member_precheck', { p, p_client: {} }); },
   };
 
   // 清空測試資料（只有測試環境有）
@@ -141,6 +154,7 @@
     warmup: () => (C.backend === 'supabase' ? Promise.resolve() : getDb()),
     catalog: () => B.rpc('gs_get_catalog', {}),
     createOrder: (p, captchaToken) => B.createOrder(p, captchaToken),
+    precheck: (p, captchaToken) => B.precheck(p, captchaToken),
     getOrder: (token) => B.rpc('gs_get_order', { p_token: token }),
     findOrders: (phone, email) => B.rpc('gs_find_orders', { p_phone: phone, p_email: email }),
     cancelOrder: (token) => B.rpc('gs_cancel_order', { p_token: token }),

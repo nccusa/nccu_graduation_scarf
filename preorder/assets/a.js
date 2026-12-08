@@ -8,6 +8,11 @@
     GS.Info.footer($('#foot')); GS.Info.specs($('#specs'));
     const ct = C.content || {};
     $('#h-lede').textContent = ct.lede || `${sv.responses.toLocaleString('en-US')} 份問卷選出來的這一條：品牌藍底、白色刺繡，左邊英文圓形校徽，右邊書法校名。`;
+    // 第一屏兩側的大字（12/8 交辦：「19 27」看不出是建校年）。後台「頁面文字」可以選；預設只寫 1927／2027
+    // 12/8 會長：不要寫「建校」「百年」（「政大百年／這屆畢業」那版也一起拿掉，選到會用預設）
+    const MARKS = { centennial: [['1927', ''], ['2027', '']], year: [['19', 'nineteen'], ['27', 'twenty-seven']] };
+    const mk = MARKS[ct.hero_mark] || MARKS.centennial;
+    [['#mark-l', mk[0]], ['#mark-r', mk[1]]].forEach(([id, [n, t]]) => { const el = $(id); el.innerHTML = e(n) + (t ? `<sup>${e(t)}</sup>` : ''); el.classList.toggle('w4', n.length >= 4); el.classList.toggle('w3', n.length === 3); });
   };
   paint(); document.addEventListener('gs:content', paint);
 
@@ -63,6 +68,14 @@
     const fe = $('#form-err');
     if (bad) { fe.textContent = '有幾個地方還沒填好，請看紅字。'; fe.hidden = false; bad.focus(); return; }
     fe.hidden = true;
+    // 有填會員：先請伺服器比對（要過人機驗證），摘要上逐位顯示結果、金額照比對結果算
+    const go = $('#go'), lab = go.textContent;
+    if (O.estimate().filled) {
+      go.disabled = true; go.textContent = '比對會員資料中…';
+      try { await O.precheck(); }
+      catch (x) { fe.textContent = '會員資料沒有比對成功：' + (x.message || '連線問題') + '。'; fe.hidden = false; go.disabled = false; go.textContent = lab; return; }
+      go.disabled = false; go.textContent = lab;
+    }
     $('#c-body').innerHTML = O.confirmHtml();
     GS.Info.bind($('#c-body'));
     dlg.showModal();

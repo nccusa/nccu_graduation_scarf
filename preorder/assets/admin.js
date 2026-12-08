@@ -13,7 +13,8 @@
     paid: ['picked_up', 'shipped', 'refunded', 'pending'], picked_up: ['paid', 'refunded'],
     shipped: ['returned', 'paid', 'refunded'], returned: ['shipped', 'picked_up', 'refunded'], cancelled: [], refunded: [],
   };
-  const MCHK = { none: '', matched: '會員價', manual: '會員價（人工）', not_found: '會員比對不到', used: '學號額度已用', ship: '寄送不適用會員價' };
+  const MCHK = { none: '', matched: '會員價', manual: '會員價（人工）', not_found: '會員比對不到', used: '學號額度已用', ship: '寄送不適用會員價', unverified: '沒過人機驗證，沒比對', limited: '比對次數超過上限，沒比對', transferred: '額度已轉給本人' };
+  const FLAG = { members5: '填 5 位以上會員', fail_half: '會員比對失敗超過一半', src_burst: '同一來源比對很多次', unpaid_report: '回報後查不到款項' };
   const METHOD = { memo: '對帳：備註有訂單編號', last5: '對帳：末五碼和金額', manual: '人工入帳', cash: '現金', test: '測試模擬付款', gift: '贈送' };
   const NAV = [
     ['home', '總覽', ['admin', 'finance', 'scanner']],
@@ -22,7 +23,10 @@
     ['recon', '對帳', ['admin', 'finance']],
     ['cash', '現金', ['admin', 'finance']],
     ['ship', '寄送', ['admin', 'finance']],
+    ['cancel', '待取消', ['admin', 'finance']],
+    ['quota', '會員額度', ['admin', 'finance']],
     '-',
+    ['mail', '寄信', ['admin']],
     ['sales', '開賣設定', ['admin']],
     ['content', '頁面內容', ['admin']],
     ['money', '收款和領取', ['admin']],
@@ -163,7 +167,7 @@ ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" auto
   <div class="kpi"><span>已收金額</span><b>${money(ov.received)}</b><small>會員價 ${ov.member_items} 條・寄送 ${ov.ship_orders} 筆</small></div>
   <div class="kpi"><span>今天新訂單</span><b>${ov.today}</b><small>已領取 ${cnt('picked_up')} 筆・已寄出 ${cnt('shipped')} 筆</small></div>
 </div>
-<div class="grid2">
+<div class="grid2 home2">
   <div class="cardx"><h3>開賣狀態：${SALES[ov.sales] || ov.sales}</h3><p class="sub">${ov.preorder_open_at ? `預購 ${GS.dt(ov.preorder_open_at)} 開放，${ov.preorder_close_at ? GS.dt(ov.preorder_close_at) + ' 截止' : '沒有設截止時間'}` : '還沒設定預購時間'}</p>
     ${can('admin') ? `<div class="actrow">${ov.sales === 'paused' ? '<button type="button" class="btn-s" id="hm-resume">恢復接單</button>' : '<button type="button" class="btn-s ghost" id="hm-pause">暫停接單</button>'}<a class="btn-s quiet" href="#sales">開賣設定</a></div>` : ''}</div>
   <div class="cardx"><h3>待辦</h3><ul class="checks">
@@ -203,13 +207,15 @@ ${ov.test_mode && can('admin') && ov.test_orders ? `<div class="cardx"><h3>試�
     m.innerHTML = page('訂單', '點一列看明細、補登付款、改狀態或寫備註。', `${can('admin', 'finance') ? '<button type="button" class="btn-s ghost" id="od-csv">匯出名單</button>' : ''}${can('admin') ? '<button type="button" class="btn-s" id="od-gift">新增贈送訂單</button>' : ''}`) + `
 <div class="filters"><input class="input q" id="od-q" type="search" placeholder="訂單編號、姓名、手機、Email、末五碼、收件人、門市店號" value="${e(f.q)}" aria-label="搜尋訂單">
 <select class="input" id="od-dl" style="width:auto" aria-label="領取方式"><option value="">全部領取方式</option><option value="pickup"${f.delivery === 'pickup' ? ' selected' : ''}>辦公室領取</option><option value="ship"${f.delivery === 'ship' ? ' selected' : ''}>7-11 寄送</option></select>
-<select class="input" id="od-mb" style="width:auto" aria-label="會員價"><option value="any">會員價：全部</option><option value="member"${f.member === 'member' ? ' selected' : ''}>有會員價</option><option value="not_found"${f.member === 'not_found' ? ' selected' : ''}>會員比對不到或額度已用</option></select></div>
+<select class="input" id="od-mb" style="width:auto" aria-label="會員價"><option value="any">會員價：全部</option><option value="member"${f.member === 'member' ? ' selected' : ''}>有會員價</option><option value="not_found"${f.member === 'not_found' ? ' selected' : ''}>會員比對不到或額度已用</option></select>
+<label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="od-flag"${f.flag ? ' checked' : ''}>只看可疑訂單</label></div>
 <div class="chips" style="margin-bottom:14px">${chips.map(([k, n]) => `<button type="button" class="chip" data-s="${k}" aria-pressed="${f.status.join(',') === k}">${n}</button>`).join('')}</div>
 <div id="od-list"><p class="empty">讀取中…</p></div>`;
     let t;
     $('#od-q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.q = $('#od-q').value.trim(); f.offset = 0; loadOrders(); }, 300); });
     $('#od-dl').addEventListener('change', () => { f.delivery = $('#od-dl').value; f.offset = 0; loadOrders(); });
     $('#od-mb').addEventListener('change', () => { f.member = $('#od-mb').value; f.offset = 0; loadOrders(); });
+    $('#od-flag').addEventListener('change', () => { f.flag = $('#od-flag').checked; f.offset = 0; loadOrders(); });
     $$('.chip[data-s]').forEach((b) => b.addEventListener('click', () => { f.status = b.dataset.s ? b.dataset.s.split(',') : []; f.offset = 0; $$('.chip[data-s]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); loadOrders(); }));
     const cb = $('#od-csv'); if (cb) cb.addEventListener('click', () => busy(cb, exportOrders));
     const gb = $('#od-gift'); if (gb) gb.addEventListener('click', giftOrder);
@@ -221,6 +227,7 @@ ${ov.test_mode && can('admin') && ov.test_orders ? `<div class="cardx"><h3>試�
     const f = A.of, box = $('#od-list');
     const p = { q: f.q, status: f.status, member: f.member, limit: 50, offset: f.offset };
     if (f.delivery) p.delivery = f.delivery;
+    if (f.flag) p.flag = 'suspicious';
     const r = await call('gs_admin_list_orders', { p });
     const rows = r.rows.map((o) => `<tr class="click" data-no="${e(o.order_no)}" tabindex="0">
 <td><span class="mono">${e(o.order_no)}</span><span class="sub">${GS.dt(o.created_at)}</span></td>
@@ -228,7 +235,7 @@ ${ov.test_mode && can('admin') && ov.test_orders ? `<div class="cardx"><h3>試�
 <td class="r">${o.qty}<span class="sub">${o.members ? `會員 ${o.members}` : ''}${o.member_issue ? '・待查' : ''}</span></td>
 <td class="r">${money(o.total)}<span class="sub">${o.paid_amount ? '已收 ' + money(o.paid_amount) : ''}</span></td>
 <td>${o.delivery === 'ship' ? '寄送' : '領取'}<span class="sub">${o.payment_method === 'cash' ? '現金' : o.payment_method === 'transfer' ? '轉帳 ' + e(o.payer_last5 || '') : '免付款'}</span></td>
-<td>${pill(o.status, o.status_label)}${o.is_gift ? ' ' + pill('test', '贈送') : ''}${o.is_test ? ' ' + pill('test', '測試') : ''}${o.has_note ? ' ' + pill('test', '有備註') : ''}</td></tr>`).join('');
+<td>${pill(o.status, o.status_label)}${o.is_gift ? ' ' + pill('test', '贈送') : ''}${o.is_test ? ' ' + pill('test', '測試') : ''}${o.has_note ? ' ' + pill('test', '有備註') : ''}${(o.flags || []).length ? `<span class="sub flag">可疑：${o.flags.map((x) => e(FLAG[x] || x)).join('、')}</span>` : ''}</td></tr>`).join('');
     const html = r.rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>訂單</th><th>訂購人</th><th class="r">條數</th><th class="r">金額</th><th>方式</th><th>狀態</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="more"><span class="small muted">共 ${r.total} 筆，顯示 ${Math.min(r.total, f.offset + r.rows.length)} 筆</span>${f.offset + r.rows.length < r.total ? '　<button type="button" class="btn-s quiet" id="od-more">再載 50 筆</button>' : ''}</div>`
       : '<p class="empty">沒有符合的訂單</p>';
@@ -341,7 +348,7 @@ ${(d.reports || []).length ? `<p class="small muted" style="margin-top:8px">同�
   // ---------- 領取 ----------
   async function vPickup(m) {
     m.innerHTML = page('領取', '掃同學訂單頁上的領取碼，或輸入訂單編號（GS- 後面 6 碼也可以）。') + `
-<div class="cardx"><div class="scanbox"><div class="f" style="flex:1 1 220px"><label for="pk-no">訂單編號</label><input class="input" id="pk-no" autocomplete="off" autocapitalize="characters" placeholder="GS-XXXXXX"></div>
+<div class="cardx"><div class="scanbox"><div class="f"><label for="pk-no">訂單編號</label><input class="input" id="pk-no" autocomplete="off" autocapitalize="characters" placeholder="GS-XXXXXX"></div>
 <button type="button" class="btn-s" id="pk-go" style="min-height:56px">查詢</button>${'BarcodeDetector' in window ? '<button type="button" class="btn-s ghost" id="pk-cam" style="min-height:56px">用相機掃描</button>' : ''}</div>
 <video class="scanv" id="pk-v" playsinline muted hidden></video>
 ${'BarcodeDetector' in window ? '' : '<p class="small muted" style="margin-top:10px">這個瀏覽器不支援直接掃描；可以用手機相機掃領取碼，再把訂單編號輸入這裡。</p>'}</div>
@@ -569,7 +576,7 @@ ${rows.length && !shipOk ? '<p class="small muted" style="margin-top:8px">要先
     const list = await call('gs_admin_cash_sessions');
     const today = toLocal(new Date().toISOString()).slice(0, 10);
     m.innerHTML = page('現金', '繳費時段會顯示在預購頁和選現金的訂單頁。辦公室收錢後，在這裡或訂單明細按「收現金」。') + `
-<div class="cardx"><h3>收現金</h3><div class="scanbox"><div class="f" style="flex:1 1 220px"><label for="ch-no">訂單編號</label><input class="input" id="ch-no" placeholder="GS-XXXXXX" autocapitalize="characters"></div><button type="button" class="btn-s" id="ch-go" style="min-height:56px">查詢</button></div><div id="ch-res"></div></div>
+<div class="cardx"><h3>收現金</h3><div class="scanbox"><div class="f"><label for="ch-no">訂單編號</label><input class="input" id="ch-no" placeholder="GS-XXXXXX" autocapitalize="characters"></div><button type="button" class="btn-s" id="ch-go" style="min-height:56px">查詢</button></div><div id="ch-res"></div></div>
 <div class="cardx"><h3>繳費時段</h3>${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>時間</th><th>地點</th><th>說明</th><th class="r">這段時間收到</th><th></th></tr></thead><tbody>${list.map((c) => `<tr><td>${GS.md(c.starts_at)} ${GS.time(c.starts_at)}–${GS.time(c.ends_at)}${c.active ? '' : '<span class="sub">已停用</span>'}</td><td>${e(c.place)}</td><td>${e(c.note || '')}</td><td class="r">${money(c.paid)}</td>
 <td class="r"><button type="button" class="linkbtn" data-tog="${c.id}" data-on="${c.active}">${c.active ? '停用' : '恢復'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">還沒有時段</p>'}
 <h4 class="h3" style="margin:18px 0 10px;font-size:15px">新增時段</h4><div class="grid3">
@@ -612,12 +619,17 @@ ${field('s-pm', '暫停接單時給同學看的說明', area('s-pm', s.pause_mes
 <div class="cardx"><h3>價格和數量</h3><div class="grid3">
 ${field('s-pm1', '會員價', `<input class="input" id="s-pm1" type="number" min="0" value="${s.price_member}">`)}${field('s-pg', '一般價', `<input class="input" id="s-pg" type="number" min="0" value="${s.price_general}">`)}${field('s-fee', '寄送運費（每筆）', `<input class="input" id="s-fee" type="number" min="0" value="${s.shipping_fee}">`)}
 ${field('s-th', '成團門檻（條）', `<input class="input" id="s-th" type="number" min="0" value="${s.threshold}">`)}${field('s-max', '每筆最多幾條', `<input class="input" id="s-max" type="number" min="1" max="200" placeholder="不限" value="${s.max_qty_per_order == null ? '' : s.max_qty_per_order}">`, '空白＝不限（系統另有每筆 200 條的保險上限）')}</div>
-${sw('s-mem', s.member_price_enabled, '提供會員價', '關掉後下單頁不顯示會員學號欄位，全部一般價')}${sw('s-prog', s.show_progress, '在預購頁公開成團進度', '顯示目前已付款的條數')}</div>
+${sw('s-mem', s.member_price_enabled, '提供會員價', '關掉後下單頁不顯示會員學號欄位，全部一般價')}${sw('s-prog', s.show_progress, '在預購頁公開成團進度', '顯示目前已付款的條數')}
+${field('s-ppct', '付款條數到門檻的幾 % 才顯示進度條', `<input class="input" id="s-ppct" type="number" min="0" max="100" value="${s.progress_min_pct}">`, '開賣第一天的「0／300」反而讓人猶豫；0＝一開始就顯示')}</div>
+<div class="cardx"><h3>會員比對</h3><p class="sub">同學按「看訂單摘要」時，伺服器先比對會費名單（要過人機驗證），回傳只說符合或不符合。真正的確認在領取現場看學生證。</p><div class="grid3">
+${field('s-mmax', '一筆最多填幾位會員', `<input class="input" id="s-mmax" type="number" min="1" max="50" value="${s.max_members_per_order}">`)}${field('s-mph', '同一網路每小時最多比對幾位', `<input class="input" id="s-mph" type="number" min="1" max="200" value="${s.member_check_per_hour}">`, '學校 Wi-Fi 很多人共用一個對外網路；開賣當天如果有人被擋，可以調高')}</div>
+${sw('s-mrev', s.member_check_reveal, '逐位顯示誰符合', '關掉＝只說「幾位符合」，不說是誰（比較保護隱私，但打錯字的人不知道是誰錯）')}${sw('s-mcap', s.member_check_need_captcha, '沒通過人機驗證就不比對', '建議開著；Turnstile 還沒設定前，正式模式的會員價都會比對不到')}</div>
 <div class="cardx"><h3>領取和付款方式</h3><div class="grid2"><div>${sw('s-pick', s.pickup_enabled, '到辦公室領取')}${sw('s-ship', s.ship_enabled, '7-11 寄送')}</div><div>${sw('s-tr', s.transfer_enabled, '轉帳')}${sw('s-cash', s.cash_enabled, '到辦公室付現金')}</div></div></div>
 <div class="cardx"><h3>付款期限和自動取消</h3><div class="grid3">
 ${field('s-hold', '轉帳保留天數', `<input class="input" id="s-hold" type="number" min="1" max="30" value="${s.transfer_hold_days}">`, '下單後幾天內要轉帳')}${field('s-cw', '對帳工作天', `<input class="input" id="s-cw" type="number" min="1" max="30" value="${s.confirm_workdays}">`, '頁面寫「幾個工作天內確認」')}${field('s-grace', '自動取消前的緩衝（小時）', `<input class="input" id="s-grace" type="number" min="0" max="240" value="${s.auto_cancel_grace_hours}">`)}</div>
-${sw('s-ac', s.auto_cancel, '逾期沒付款自動取消', '期限過後、而且匯入過期限之後的郵局明細、沒有金額相同的待處理款項，才會取消')}${sw('s-rep', s.report_sets_reported, '同學回報轉帳後改成「已回報」', '已回報的不會被自動取消（規格做法）；關掉＝露天電影院做法，只更新末五碼')}</div>
-<div class="cardx"><h3>頁面標「暫定」的項目</h3><p class="sub">勾起來的值，預購頁會在旁邊加「（暫定）」。</p>${[['preorder_open_at', '開放時間'], ['preorder_close_at', '截止時間'], ['ship_info_deadline', '寄送資料截止日']].map(([k, n]) => `<label class="switch"><input type="checkbox" data-prov="${k}"${prov.includes(k) ? ' checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>
+${sw('s-ac', s.auto_cancel, '逾期沒付款自動取消', '付款期限一到先寄提醒信；過了緩衝時間、而且匯入過涵蓋那段時間的郵局明細、沒有金額相同的待處理款項，才會取消')}
+<div class="grid2">${field('s-clw', '已回報但查不到款項：涵蓋回報後幾個工作天才列進「待取消」', `<input class="input" id="s-clw" type="number" min="1" max="30" value="${s.cancel_list_workdays}">`)}${field('s-hol', '國定假日（算工作天時跳過）', inp('s-hol', (s.holidays || []).join(', '), 'placeholder="2027-01-01, 2027-02-05"'), '日期用逗號分開')}</div>${sw('s-rep', s.report_sets_reported, '同學回報轉帳後改成「已回報」', '已回報的不會被自動取消（規格做法）；關掉＝露天電影院做法，只更新末五碼')}</div>
+<div class="cardx"><h3>頁面標「暫定」的項目</h3><p class="sub">勾起來的值，預購頁會在旁邊加「（暫定）」。</p>${[['preorder_open_at', '開放時間'], ['preorder_close_at', '截止時間'], ['ship_info_deadline', '寄送資料截止日'], ['pickup_from', '開始領取日']].map(([k, n]) => `<label class="switch"><input type="checkbox" data-prov="${k}"${prov.includes(k) ? ' checked' : ''}><span><b>${n}</b></span></label>`).join('')}</div>
 <div class="cardx"><h3>防灌單</h3><div class="grid2">${field('s-ip1', '同一網路每小時下單上限（有通過人機驗證）', `<input class="input" id="s-ip1" type="number" min="1" value="${s.order_ip_limit_per_hour}">`, '學校 Wi-Fi 很多人共用一個對外網路，不要設太低')}${field('s-ip2', '沒通過人機驗證的上限', `<input class="input" id="s-ip2" type="number" min="1" value="${s.order_ip_limit_unverified}">`)}</div></div>
 <div class="cardx"><h3>會費名單</h3><p class="sub">目前有 ${ov.members_loaded} 位會員的雜湊值。名單在會長電腦上用 tools/member_hash.py 轉成雜湊 JSON 後從這裡匯入；名單原文和金鑰都不會上傳。</p>
 <div class="grid3">${field('mh-term', '學期', inp('mh-term', '115-1', 'maxlength="20"'))}<div class="f"><span class="lab">匯入方式</span>${sw('mh-rep', false, '取代舊名單', '刪掉這次名單裡沒有、而且還沒用過的舊會員')}</div><div class="f"><span class="lab">檔案</span><input type="file" id="mh-file" accept=".json,application/json"></div></div></div>
@@ -640,6 +652,8 @@ ${s.test_mode && ov.test_orders ? `<button type="button" class="btn-s danger" id
         member_price_enabled: val('s-mem'), show_progress: val('s-prog'), pickup_enabled: val('s-pick'), ship_enabled: val('s-ship'), transfer_enabled: val('s-tr'), cash_enabled: val('s-cash'),
         transfer_hold_days: n('s-hold'), confirm_workdays: n('s-cw'), auto_cancel_grace_hours: n('s-grace'), auto_cancel: val('s-ac'), report_sets_reported: val('s-rep'),
         order_ip_limit_per_hour: n('s-ip1'), order_ip_limit_unverified: n('s-ip2'), test_mode: val('s-test'),
+        progress_min_pct: n('s-ppct'), max_members_per_order: n('s-mmax'), member_check_per_hour: n('s-mph'), member_check_reveal: val('s-mrev'), member_check_need_captcha: val('s-mcap'),
+        cancel_list_workdays: n('s-clw'), holidays: val('s-hol').split(/[,，\s]+/).map((x) => x.trim()).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)),
         provisional: $$('[data-prov]').filter((x) => x.checked).map((x) => x.dataset.prov),
       };
       const p = {};
@@ -852,7 +866,90 @@ ${r.staff.map((x) => { const c = byId[x.user_id] || {}; return `<tr><td>${e(x.di
     await load();
   }
 
-  const VIEWS = { home: vHome, orders: vOrders, pickup: vPickup, recon: vRecon, cash: vCash, ship: vShip, sales: vSales, content: vContent, money: vMoney, staff: vStaff, log: vLog };
+  // ---------- 待取消：已回報但查不到款項（或沒開自動取消時的逾期訂單）----------
+  async function vCancel(m) {
+    const r = await call('gs_admin_cancel_candidates');
+    m.innerHTML = page('待取消', `已匯入的郵局明細涵蓋到同學回報後 ${r.workdays} 個工作天，仍找不到相符款項的訂單。先寄補正通知，同學還是沒補正再取消；取消會釋出會員額度。${r.covered_until ? `明細目前涵蓋到 ${GS.dt(r.covered_until)}。` : '還沒匯入過郵局明細，匯入後才會列出這裡的訂單。'}`) +
+      (r.rows.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="cc-all" aria-label="全選"></th><th>訂單</th><th>訂購人</th><th class="r">金額</th><th>回報</th><th>補正通知</th></tr></thead><tbody>${r.rows.map((o) => `<tr>
+<td><input type="checkbox" data-cc="${e(o.order_no)}" aria-label="選 ${e(o.order_no)}"></td><td><a class="mono" href="#orders/${e(o.order_no)}">${e(o.order_no)}</a><span class="sub">${e(o.status_label)}・下單 ${GS.dt(o.created_at)}</span></td>
+<td>${e(o.buyer_name)}${o.members ? `<span class="sub">會員價 ${o.members} 條</span>` : ''}</td><td class="r">${money(o.total)}</td>
+<td>${o.reported_at ? GS.dt(o.reported_at) : '—'}<span class="sub">末五碼 ${e(o.payer_last5 || '—')}</span></td><td>${o.warned_at ? '已寄 ' + GS.dt(o.warned_at) : '還沒寄'}</td></tr>`).join('')}</tbody></table></div>
+<div class="actrow" style="margin-top:12px"><button type="button" class="btn-s ghost" id="cc-warn">寄補正通知</button><button type="button" class="btn-s danger" id="cc-cancel">取消並釋出額度</button></div>` : '<div class="cardx"><p class="empty">目前沒有待取消的訂單</p></div>');
+    if (!r.rows.length) return;
+    const picked = () => $$('[data-cc]').filter((x) => x.checked).map((x) => x.dataset.cc);
+    $('#cc-all').addEventListener('change', (ev) => $$('[data-cc]').forEach((x) => { x.checked = ev.target.checked; }));
+    $('#cc-warn').addEventListener('click', async (ev) => {
+      const nos = picked(); if (!nos.length) { GS.say('先勾選訂單'); return; }
+      const a = await askReason(`寄補正通知給 ${nos.length} 筆訂單`, '已回報轉帳但對不到款項'); if (!a) return;
+      await busy(ev.target, async () => { const x = await call('gs_admin_cancel_warn', { p_order_nos: nos, p_reason: a.reason }); toast(`已排入寄信 ${x.warned} 封`); route(); });
+    });
+    $('#cc-cancel').addEventListener('click', async (ev) => {
+      const nos = picked(); if (!nos.length) { GS.say('先勾選訂單'); return; }
+      if (!(await GS.ask(`取消 ${nos.length} 筆訂單、釋出會員額度，並寄取消通知？取消後不能復原。`, '取消訂單'))) return;
+      const a = await askReason(`取消 ${nos.length} 筆訂單`, '回報後查不到款項，寄補正通知後仍未補正'); if (!a) return;
+      await busy(ev.target, async () => { const x = await call('gs_admin_cancel_orders', { p_order_nos: nos, p_reason: a.reason }); toast(`已取消 ${x.cancelled} 筆`); route(); });
+    });
+  }
+
+  // ---------- 會員額度：用學號查額度被哪一筆用掉、轉回給本人 ----------
+  async function vQuota(m) {
+    m.innerHTML = page('會員額度', '會員本人帶學生證來，說額度被別人用掉時用這裡。學號只用來算雜湊，紀錄只留末四碼；每次查詢都會記在操作紀錄。') + `
+<div class="cardx"><h3>查額度</h3><form id="qt-f" class="actrow">${inp('qt-sid', '', 'placeholder="學號" maxlength="12" autocomplete="off" spellcheck="false" style="max-width:220px"')}<button class="btn-s">查詢</button></form><div id="qt-r" style="margin-top:12px"></div></div>`;
+    $('#qt-f').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const sid = val('qt-sid').trim(); if (!sid) return;
+      const r = await busy(null, () => call('gs_admin_quota_lookup', { p_sid: sid })); if (!r) return;
+      const box = $('#qt-r');
+      if (!r.found) { box.innerHTML = `<p class="note-box">學號末四碼 ${e(r.sid4)} 不在會費名單上。確定有繳會費的話，可以在訂單明細用「改成會員價」人工加註。</p>`; return; }
+      box.innerHTML = `<dl class="kvs"><dt>學號</dt><dd>末四碼 ${e(r.sid4)}（${e(r.term)} 名單）</dd><dt>額度</dt><dd>${r.used ? `已被 <a class="mono" href="#orders/${e(r.order_no)}">${e(r.order_no)}</a> 用掉（${e(r.buyer_name)}・${e(r.order_status)}・${GS.dt(r.used_at)}）` : '還沒用過'}</dd></dl>
+<form id="qt-t" class="actrow" style="margin-top:12px">${inp('qt-to', '', 'placeholder="本人的訂單編號 GS-XXXXXX" maxlength="9" style="max-width:240px;text-transform:uppercase"')}<button class="btn-s">${r.used ? '把額度轉到這筆訂單' : '把額度用在這筆訂單'}</button></form>
+<p class="small muted" style="margin-top:6px">要轉入的訂單必須是到辦公室領取的；原訂單那一條會改成一般價，差額在原訂單領取時補收。本人還沒下單的話，先幫他建一筆訂單再轉。</p>`;
+      $('#qt-t').addEventListener('submit', async (e2) => {
+        e2.preventDefault();
+        const to = val('qt-to').trim().toUpperCase(); if (!/^GS-[2-9A-HJKMNP-Z]{6}$/.test(to)) { GS.say('訂單編號是 GS- 加 6 碼'); return; }
+        const a = await askReason(`把學號末四碼 ${r.sid4} 的會員額度轉到 ${to}`, '會員本人帶學生證到辦公室，確認是本人'); if (!a) return;
+        await busy(null, async () => { const x = await call('gs_admin_quota_transfer', { p_sid: sid, p_to_order_no: to, p_reason: a.reason }); toast(`已轉到 ${x.to}（${money(x.to_total)}）${x.from ? `，${x.from} 改為 ${money(x.from_total)}` : ''}`); $('#qt-f').requestSubmit(); });
+      });
+    });
+  }
+
+  // ---------- 寄信 ----------
+  async function vMail(m) {
+    const r = await call('gs_admin_mail_status');
+    const K = { order_created: '訂單成立', paid: '收到款項', reported: '收到轉帳回報', cancel_warning: '還沒收到款項', cancelled: '訂單取消', test: '測試信' };
+    const S = { pending: '排隊中', sending: '寄送中', sent: '已寄出', skipped: '略過', failed: '失敗' };
+    const lr = r.last_run;
+    const retry = (r.recent || []).some((x) => ['failed', 'skipped'].includes(x.status));
+    m.innerHTML = page('寄信', '用學生會 Gmail 寄（和報帳系統、露天電影院同一套寄法）。排程每 5 分鐘寄一批，付款相關的信先寄。訂單頁是主要通知管道，信晚一點到不影響付款。') + `
+<div class="cardx"><h3>狀態</h3><dl class="kvs"><dt>寄信</dt><dd>${r.enabled ? '<b>開著</b>' : '關著（信會留在佇列，不會寄出）'}</dd><dt>最近 24 小時</dt><dd>已寄 ${r.sent_24h} 封，上限 ${r.daily_cap} 封</dd>
+<dt>佇列</dt><dd>${Object.entries(r.counts || {}).map(([k, n]) => `${S[k] || k} ${n}`).join('・') || '空的'}</dd>
+<dt>最近一輪</dt><dd>${lr ? `${GS.dt(lr.at)}・${lr.method === 'apps_script' ? 'Apps Script' : lr.method === 'gmail_api' ? 'Gmail API' : '還沒設定寄信方式'}${lr.sent != null ? `・寄出 ${lr.sent} 封` : ''}${lr.failed ? `・失敗 ${lr.failed} 封` : ''}${lr.note ? `<br><span class="small">${e(lr.note)}</span>` : ''}` : '排程還沒跑過'}</dd></dl>
+${sw('ml-on', r.enabled, '寄信開關', '打開前要會長同意；測試模式時，測試訂單只寄給下面名單裡的信箱')}
+<div class="grid2">${field('ml-cap', '滾動 24 小時最多寄幾封', `<input class="input" id="ml-cap" type="number" min="0" max="2000" value="${r.daily_cap}">`, '學生會 Gmail 一天約 500 封，和報帳系統共用，要留空間')}${field('ml-allow', '測試訂單只寄給這些信箱', inp('ml-allow', (r.test_allow || []).join(', '), 'placeholder="幹部自己的信箱，用逗號分開"'))}</div>
+<div class="actrow"><button type="button" class="btn-s" id="ml-save">儲存</button><button type="button" class="btn-s ghost" id="ml-test">寄一封測試信給我</button></div></div>
+<div class="cardx"><h3>最近 50 封</h3>${(r.recent || []).length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr>${retry ? '<th></th>' : ''}<th>信</th><th>收件人</th><th>狀態</th></tr></thead><tbody>${r.recent.map((x) => `<tr>${retry ? `<td>${['failed', 'skipped'].includes(x.status) ? `<input type="checkbox" data-ml="${x.id}" aria-label="重寄">` : ''}</td>` : ''}<td>${e(K[x.kind] || x.kind)}${x.order_no ? `<span class="sub mono">${e(x.order_no)}</span>` : ''}</td><td>${e(x.to || '')}</td><td>${e(S[x.status] || x.status)}<span class="sub">${x.sent_at ? GS.dt(x.sent_at) : GS.dt(x.created_at)}${x.error ? '・' + e(x.error) : ''}</span></td></tr>`).join('')}</tbody></table></div>
+${retry ? '<button type="button" class="btn-s ghost" id="ml-retry" style="margin-top:10px">重寄勾選的信</button>' : ''}` : '<p class="empty">還沒有信</p>'}</div>`;
+    $('#ml-save').addEventListener('click', async (ev) => {
+      const p = {};
+      if (val('ml-on') !== r.enabled) p.mail_enabled = val('ml-on');
+      if (Number(val('ml-cap')) !== r.daily_cap) p.mail_daily_cap = Number(val('ml-cap'));
+      const allow = val('ml-allow').split(/[,，\s]+/).map((x) => x.trim()).filter(Boolean);
+      if (JSON.stringify(allow) !== JSON.stringify(r.test_allow || [])) p.mail_test_allow = allow;
+      if (!Object.keys(p).length) { toast('沒有改動'); return; }
+      if (p.mail_enabled && !(await GS.ask('打開後系統會開始用學生會信箱寄信給下單的人。確定會長已經同意？', '打開寄信'))) return;
+      const a = await askReason('儲存寄信設定', ''); if (!a) return;
+      await busy(ev.target, async () => { await call('gs_admin_update_settings', { p, p_reason: a.reason }); toast('已儲存'); route(); });
+    });
+    $('#ml-test').addEventListener('click', (ev) => busy(ev.target, async () => { const x = await call('gs_admin_mail_test'); toast(`測試信已排入，會寄到 ${x.to}（寄信開關要開著）`); route(); }));
+    const rt = $('#ml-retry');
+    if (rt) rt.addEventListener('click', async (ev) => {
+      const ids = $$('[data-ml]').filter((x) => x.checked).map((x) => Number(x.dataset.ml)); if (!ids.length) { GS.say('先勾選要重寄的信'); return; }
+      const a = await askReason(`重寄 ${ids.length} 封`, '修正後重寄'); if (!a) return;
+      await busy(ev.target, async () => { const x = await call('gs_admin_mail_retry', { p_ids: ids, p_reason: a.reason }); toast(`已重新排入 ${x.requeued} 封`); route(); });
+    });
+  }
+
+  const VIEWS = { home: vHome, orders: vOrders, pickup: vPickup, recon: vRecon, cash: vCash, ship: vShip, cancel: vCancel, quota: vQuota, mail: vMail, sales: vSales, content: vContent, money: vMoney, staff: vStaff, log: vLog };
 
   // ---------- 開始 ----------
   $('#logout').addEventListener('click', logout);

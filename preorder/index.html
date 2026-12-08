@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant-TW" translate="no" class="fonts-wait">
+<html lang="zh-Hant-TW" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,13 +8,22 @@
 <title>政大美式畢業領巾預購｜政大學生會</title>
 <meta name="description" content="政大學生會的美式畢業領巾開放預購：品牌藍底、白色刺繡，會員價 340 元。">
 <link rel="icon" href="assets/sa-mark.svg">
-<link rel="preload" href="assets/fonts/sans-400.woff2?v=9" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/sans-900.woff2?v=9" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/grot-800.woff2?v=9" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="國立政治大學學生會">
+<meta property="og:title" content="政大美式畢業領巾開放預購｜政大學生會">
+<meta property="og:description" content="1,240 份問卷選出來的這一條：品牌藍底、白色刺繡，左邊英文圓形校徽，右邊書法校名。">
+<meta property="og:url" content="https://nccusa.github.io/nccu_graduation_scarf/preorder/">
+<meta property="og:image" content="https://nccusa.github.io/nccu_graduation_scarf/preorder/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="品牌藍底、白色刺繡的政大美式畢業領巾，掛在攝影棚裡的假人台上（示意圖）">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/sans-400.woff2?v=10" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-900.woff2?v=10" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/grot-800.woff2?v=10" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/intro/f00.webp" as="image">
-<link rel="stylesheet" href="assets/base.css?v=20261207b">
-<link rel="stylesheet" href="assets/a.css?v=20261207b">
-<style>html.fonts-wait body{animation:gsShow 0s 2.4s forwards}@keyframes gsShow{to{visibility:visible}}</style>
+<link rel="stylesheet" href="assets/base.css?v=20261208g">
+<link rel="stylesheet" href="assets/a.css?v=20261208g">
 </head>
 <body>
 <a class="skip" href="#order">跳到預購表單</a>
@@ -24,13 +33,13 @@
     <div class="stage"><div class="film" id="film"></div></div>
     <div class="pin-in">
       <div class="toprow">
-        <div class="bignum" aria-hidden="true">19<sup>nineteen</sup></div>
+        <div class="bignum w4" id="mark-l" aria-hidden="true">1927</div>
         <div class="mid">
           <div class="bar"></div>
           <div class="cap sa-cap"><img src="assets/sa-mark.svg" alt="" width="30" height="30"><span><b>國立政治大學學生會</b><br>美式畢業領巾預購</span></div>
           <div class="cap"><b>預購截止</b><br><span id="h-close">—</span></div>
         </div>
-        <div class="bignum r" aria-hidden="true">27<sup>twenty-seven</sup></div>
+        <div class="bignum r w4" id="mark-r" aria-hidden="true">2027</div>
       </div>
       <div class="botrow" id="botrow">
         <div class="hleft">
@@ -93,6 +102,7 @@
         <section class="grp" aria-labelledby="g1"><h3 class="gh" id="g1"><span class="n">1</span>要幾條</h3><div data-block="qty"></div><div data-block="members"></div></section>
         <section class="grp" aria-labelledby="g2"><h3 class="gh" id="g2"><span class="n">2</span>怎麼拿到</h3><div data-block="delivery"></div></section>
         <section class="grp" aria-labelledby="g3"><h3 class="gh" id="g3"><span class="n">3</span>聯絡和付款</h3><div data-block="contact"></div><p class="sub">付款方式</p><div data-block="pay"></div></section>
+        <div data-block="know3"></div>
         <div class="pay-total" data-block="total"></div>
         <div id="captcha"></div>
         <p class="err" id="form-err" role="alert" hidden></p>
@@ -120,12 +130,12 @@
   <div class="sheet-f"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" data-close>回去修改</button><button type="button" class="btn btn-primary" style="flex:1" id="send">送出訂單</button></div></div>
 </dialog>
 
-<script src="assets/config.js?v=20261207b"></script>
-<script src="assets/api.js?v=20261207b"></script>
-<script src="assets/common.js?v=20261207b"></script>
-<script src="assets/info.js?v=20261207b"></script>
-<script src="assets/core.js?v=20261207b"></script>
-<script src="assets/intro.js?v=20261207b"></script>
-<script src="assets/a.js?v=20261207b"></script>
+<script src="assets/config.js?v=20261208g"></script>
+<script src="assets/api.js?v=20261208g"></script>
+<script src="assets/common.js?v=20261208g"></script>
+<script src="assets/info.js?v=20261208g"></script>
+<script src="assets/core.js?v=20261208g"></script>
+<script src="assets/intro.js?v=20261208g"></script>
+<script src="assets/a.js?v=20261208g"></script>
 </body>
 </html>

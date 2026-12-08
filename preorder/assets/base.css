@@ -3,12 +3,12 @@
    數字和英文用 Archivo，中文全部用思源黑體（Noto Sans TC）。字型放在網站自己的資料夾，
    只收頁面用得到的字，一次載完才顯示，不會一個字一個字換字型。 */
 
-@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=18) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=18) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=18) format("woff2");font-weight:900;font-display:swap}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=18) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=18) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=18) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=20) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=20) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=20) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=20) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=20) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=20) format("woff2");font-weight:800;font-display:swap}
 
 :root{
   --bg:#FFFFFF; --paper:#F3F4F6; --ink:#0B0B0C; --ink-2:#3A3A3E; --muted:#62646A;

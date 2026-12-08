@@ -49,7 +49,7 @@
     gs_find_orders: ['p_phone text', 'p_email text'], gs_cancel_order: ['p_token text'],
     gs_update_delivery: ['p_token text', 'p jsonb'], gs_report_transfer: ['p_token text', 'p jsonb'], gs_test_pay: ['p_token text'],
     gs_update_email: ['p_token text', 'p_email text'], gs_member_precheck: ['p jsonb', 'p_client jsonb'],
-    gs_update_cash_session: ['p_token text', 'p_session uuid'], gs_admin_cash_roster: ['p_session uuid'],
+    gs_update_cash_session: ['p_token text', 'p_session uuid'], gs_admin_cash_roster: ['p_session uuid'], gs_admin_find_by_sid: ['p_code text'],
     gs_admin_set_stage: ['p_stage text', 'p_on boolean', 'p_reason text'],
     // 後台
     gs_admin_whoami: [], gs_admin_overview: [], gs_admin_get_settings: [], gs_admin_update_settings: ['p jsonb', 'p_reason text'],
@@ -70,7 +70,7 @@
   };
   // 測試環境的後台身分（90_test_seed.sql 建的「測試管理員」）
   const TEST_ADMIN = '00000000-0000-4000-8000-00000000a001';
-  const TEST_DB = 'idb://gs-preorder-test-v13';
+  const TEST_DB = 'idb://gs-preorder-test-v14';
   let dbPromise = null;
   // PGlite 的程式和資料都放在網站自己的資料夾。pglite.data 包在 pglite-data.wasm 的自訂區段裡
   //（預覽頁不服務 .data 副檔名，見 tools/pack_data_wasm.py），這裡取回來交給 PGlite。

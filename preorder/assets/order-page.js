@@ -132,7 +132,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     : sel ? `<p class="note"><b>你選的時段（${e(slot(sel))}）已經取消或結束了。</b>請在下面重新選一個時段。</p>`
     : opts.length ? `<p>請選一個你會來付款的時段，報訂單編號 <strong class="num">${e(o.order_no)}</strong>。預購截止（${GS.dt(o.payment_deadline)}）前沒付款，訂單會取消。</p>` : ''}
   ${opts.length && o.can_change_cash_session ? `<form id="cs-form" class="no-print" novalidate style="margin-top:14px">
-    <div class="field"><label for="cs-slot">${okSel ? '要改時段的話' : '選時段'}</label><select class="input" id="cs-slot">${okSel ? '' : '<option value="">請選擇</option>'}${opts.map((s) => `<option value="${e(s.id)}"${okSel && sel.id === s.id ? ' selected' : ''}>${e(slot(s))}・${e(s.place)}</option>`).join('')}</select></div>
+    <div class="field"><label for="cs-slot">${okSel ? '要改時段的話' : '選時段'}</label><select class="input" id="cs-slot">${okSel ? '' : '<option value="">請選擇</option>'}${[...new Set(opts.map((s) => GS.md(s.starts_at)))].map((d) => `<optgroup label="${e(d)}">${opts.filter((s) => GS.md(s.starts_at) === d).map((s) => `<option value="${e(s.id)}"${okSel && sel.id === s.id ? ' selected' : ''}>${e(slot(s))}・${e(s.place)}</option>`).join('')}</optgroup>`).join('')}</select></div>
     <p class="err" id="cs-err" role="alert" hidden></p>
     <button class="btn btn-ghost" type="submit">${okSel ? '改成這個時段' : '選這個時段'}</button>
   </form>` : ''}
@@ -147,7 +147,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   <div class="pickup-code">
     <div class="qrbox">${GS.qrSvg(o.pickup_code)}</div>
     <p class="no num">${e(o.pickup_code)}</p>
-    <p class="small muted">這是領取碼，不是付款碼。${e(GS.Info ? GS.Info.pickupText(cat) : '時間確定後公布')}到學生會辦公室出示這個畫面領取。可以截圖存起來。</p>
+    <p class="small muted">這是領取碼，不是付款碼。${e(GS.Info ? GS.Info.pickupText(cat) : '時間確定後公布')}到學生會辦公室出示這個畫面領取${o.has_sid ? '，或直接給幹部掃你的學生證' : ''}。可以截圖存起來。</p>
   </div>
 </section>`;
     } else if (o.status === 'paid' && o.delivery === 'ship') {

@@ -190,3 +190,4 @@ ol.steps a{color:var(--navy)}
 /* v4：訂單進度標記 */
 .stg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .stg .sub{display:block;margin:2px 0 0}
+.tbl tr.grp td{background:#f3f3f1;font-size:13px;padding-top:8px;padding-bottom:8px}

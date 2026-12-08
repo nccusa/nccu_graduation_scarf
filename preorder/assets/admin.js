@@ -141,6 +141,7 @@ ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" auto
     $$('#nav [data-v]').forEach((b) => b.addEventListener('click', () => { location.hash = b.dataset.v; }));
   }
   function route() {
+    stopScan();  // 離開領取頁就關相機
     const v = (location.hash || '#home').slice(1).split('/')[0];
     const ok = NAV.find((n) => n !== '-' && n[0] === v && n[2].includes(A.role));
     A.view = ok ? v : 'home';
@@ -347,17 +348,15 @@ ${(d.reports || []).length ? `<p class="small muted" style="margin-top:8px">同�
 
   // ---------- 領取 ----------
   async function vPickup(m) {
-    m.innerHTML = page('領取', '掃同學訂單頁上的領取碼，或輸入訂單編號（GS- 後面 6 碼也可以）。') + `
-<div class="cardx"><div class="scanbox"><div class="f"><label for="pk-no">訂單編號</label><input class="input" id="pk-no" autocomplete="off" autocapitalize="characters" placeholder="GS-XXXXXX"></div>
-<button type="button" class="btn-s" id="pk-go" style="min-height:56px">查詢</button>${'BarcodeDetector' in window ? '<button type="button" class="btn-s ghost" id="pk-cam" style="min-height:56px">用相機掃描</button>' : ''}</div>
-<video class="scanv" id="pk-v" playsinline muted hidden></video>
-${'BarcodeDetector' in window ? '' : '<p class="small muted" style="margin-top:10px">這個瀏覽器不支援直接掃描；可以用手機相機掃領取碼，再把訂單編號輸入這裡。</p>'}</div>
+    // 12/8 會長：在校生可以掃學生證領取（條碼是學號，有些多一碼檢查碼；和聖誕露天電影院同一種做法），也能掃訂單頁的 QR code
+    stopScan();
+    m.innerHTML = page('領取', '掃同學訂單頁上的 QR code 或學生證，也可以輸入訂單編號（GS- 後面 6 碼也可以）或學號。條碼槍也能用。') + `
+<div class="cardx"><div class="scanbox"><div class="f"><label for="pk-no">訂單編號或學號</label><input class="input" id="pk-no" autocomplete="off" autocapitalize="characters" placeholder="GS-XXXXXX 或 學號" enterkeyhint="search"></div>
+<button type="button" class="btn-s" id="pk-go" style="min-height:56px">查詢</button><button type="button" class="btn-s ghost" id="pk-cam" style="min-height:56px">用相機掃描</button></div>
+<div class="scanwrap" id="pk-wrap" hidden><video class="scanv" id="pk-v" playsinline muted></video><p class="small muted" id="pk-msg" style="margin:8px 0 0">對準 QR code 或學生證背面的條碼</p></div></div>
 <div id="pk-res"></div>`;
-    const go = async () => {
-      let v = $('#pk-no').value.trim().toUpperCase().replace(/\s/g, '');
-      if (/^[2-9A-HJKMNP-Z]{6}$/.test(v)) v = 'GS-' + v;
-      if (!v) return;
-      const d = await busy($('#pk-go'), () => call('gs_admin_order_detail', { p_order_no: v }));
+    const show = async (no) => {
+      const d = await busy($('#pk-go'), () => call('gs_admin_order_detail', { p_order_no: no }));
       if (!d) return;
       const ready = d.status === 'paid' && d.delivery === 'pickup';
       $('#pk-res').innerHTML = `<div class="cardx"><div class="actrow" style="align-items:center"><span class="big num">${e(d.order_no)}</span>${pill(d.status, d.status_label)}</div>
@@ -370,25 +369,69 @@ ${ready ? `<div class="scanbox" style="margin-top:14px"><div class="f" style="fl
       if (ok) ok.addEventListener('click', () => busy(ok, async () => { await call('gs_admin_pickup', { p_order_no: d.order_no, p_note: $('#pk-note').value || '本人領取' }); toast(d.order_no + ' 已領取'); $('#pk-no').value = ''; $('#pk-res').innerHTML = `<p class="cardx">${e(d.order_no)}　${e(d.buyer_name)} 已登記領取 ${d.qty} 條。</p>`; $('#pk-no').focus(); }));
       $('#pk-detail').addEventListener('click', () => openOrder(d.order_no));
     };
-    $('#pk-go').addEventListener('click', go);
-    $('#pk-no').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
-    const cam = $('#pk-cam');
-    if (cam) cam.addEventListener('click', async () => {
-      const v = $('#pk-v');
-      if (v.srcObject) { v.srcObject.getTracks().forEach((t) => t.stop()); v.srcObject = null; v.hidden = true; cam.textContent = '用相機掃描'; return; }
+    const go = async (raw) => {
+      let v = String(raw != null ? raw : $('#pk-no').value).trim().toUpperCase().replace(/\s/g, '');
+      if (!v) return;
+      const gm = v.match(/GS-[2-9A-HJKMNP-Z]{6}/);
+      if (gm) v = gm[0]; else if (/^[2-9A-HJKMNP-Z]{6}$/.test(v)) v = 'GS-' + v;
+      $('#pk-no').value = v;
+      if (/^GS-/.test(v)) return show(v);
+      // 不是訂單編號：當成學號（學生證條碼）找
+      const r = await busy($('#pk-go'), () => call('gs_admin_find_by_sid', { p_code: v }));
+      if (!r) return;
+      if (!r.found) { $('#pk-res').innerHTML = `<div class="cardx"><p class="big">找不到訂單</p><p class="small muted">${e(r.reason || '')}</p></div>`; return; }
+      const os = r.orders;
+      if (os.length === 1) return show(os[0].order_no);
+      $('#pk-res').innerHTML = `<div class="cardx"><p class="big">學號末四碼 ${e(r.sid4)}：${os.length} 筆訂單</p><div class="tbl-wrap" style="margin-top:10px"><table class="tbl"><tbody>${os.map((o) => `<tr><td class="num">${e(o.order_no)}</td><td>${e(o.buyer_name)}・${o.qty} 條${o.why === 'member' ? '<span class="sub">他是這筆訂單裡的繳會費同學</span>' : ''}</td><td>${pill(o.status, o.status_label)}</td><td class="r"><button type="button" class="linkbtn" data-pick="${e(o.order_no)}">看這筆</button></td></tr>`).join('')}</tbody></table></div></div>`;
+      $$('[data-pick]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pick)));
+    };
+    $('#pk-go').addEventListener('click', () => go());
+    $('#pk-no').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } });
+    $('#pk-cam').addEventListener('click', async () => {
+      if (SCAN.stream) { stopScan(); return; }
+      const v = $('#pk-v'), msg = $('#pk-msg');
+      $('#pk-wrap').hidden = false; $('#pk-cam').textContent = '停止掃描'; msg.textContent = '正在開相機…';
       try {
-        v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        v.hidden = false; await v.play(); cam.textContent = '停止掃描';
-        const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-        const tick = async () => {
-          if (!v.srcObject) return;
-          try { const r = await det.detect(v); if (r[0] && /GS-/.test(r[0].rawValue)) { $('#pk-no').value = r[0].rawValue.match(/GS-[0-9A-Z]{6}/)[0]; cam.click(); go(); return; } } catch (er) { /* 這一格沒有 */ }
-          setTimeout(tick, 250);
+        const [det, st] = await Promise.all([detector(), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })]);
+        SCAN.stream = st; v.srcObject = st; await v.play().catch(() => {});
+        msg.textContent = '對準 QR code 或學生證背面的條碼';
+        let last = '', lastAt = 0, busyD = false;
+        const loop = async () => {
+          if (!SCAN.stream) return;
+          if (!busyD && v.readyState >= 2 && v.videoWidth) {
+            busyD = true;
+            try {
+              const r = await det.detect(v);
+              const code = r && r[0] && String(r[0].rawValue || '').trim();
+              if (code && !(code === last && Date.now() - lastAt < 4000)) { last = code; lastAt = Date.now(); if (navigator.vibrate) navigator.vibrate(60); go(code); }
+            } catch (er) { /* 這一格沒有 */ }
+            busyD = false;
+          }
+          SCAN.timer = setTimeout(loop, 150);
         };
-        tick();
-      } catch (er) { GS.say('沒辦法開相機：' + er.message); }
+        loop();
+      } catch (er) { stopScan(); GS.say(/Permission|NotAllowed/i.test(er.name + er.message) ? '沒有相機權限：請在瀏覽器設定允許相機，或用條碼槍、手動輸入。' : '沒辦法開相機：' + er.message); }
     });
     $('#pk-no').focus();
+  }
+  // 相機掃描：瀏覽器有內建條碼辨識就用內建的，不然（iPhone 等）載入和聖誕露天電影院一樣的辨識程式（zxing-wasm）
+  const SCAN = { stream: null, timer: 0, det: null };
+  const WANT = ['code_128', 'code_39', 'codabar', 'ean_13', 'itf', 'qr_code'];
+  function stopScan() {
+    clearTimeout(SCAN.timer);
+    if (SCAN.stream) { SCAN.stream.getTracks().forEach((t) => t.stop()); SCAN.stream = null; }
+    const w = $('#pk-wrap'), c = $('#pk-cam'); if (w) w.hidden = true; if (c) c.textContent = '用相機掃描';
+  }
+  function loadScript(src) { return new Promise((ok, no) => { const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = () => no(new Error('掃描程式載入失敗')); document.head.appendChild(x); }); }
+  async function detector() {
+    if (SCAN.det) return SCAN.det;
+    if ('BarcodeDetector' in window) {
+      try { const f = await window.BarcodeDetector.getSupportedFormats(); const use = WANT.filter((x) => f.includes(x)); if (use.includes('code_128') && use.includes('qr_code')) return (SCAN.det = new window.BarcodeDetector({ formats: use })); } catch (er) { /* 用替代的 */ }
+    }
+    if (!window.BarcodeDetectionAPI) await loadScript('../assets/vendor/barcode-detector.js?v=20261208');
+    const api = window.BarcodeDetectionAPI;
+    api.prepareZXingModule({ overrides: { locateFile: (path, prefix) => (path.endsWith('.wasm') ? new URL('../assets/vendor/zxing_reader.wasm?v=20261208', location.href).href : prefix + path) }, fireImmediately: true });
+    return (SCAN.det = new api.BarcodeDetector({ formats: WANT }));
   }
 
   // ---------- 對帳 ----------
@@ -576,22 +619,80 @@ ${rows.length && !shipOk ? '<p class="small muted" style="margin-top:8px">要先
     const [list, loose] = await Promise.all([call('gs_admin_cash_sessions'), call('gs_admin_cash_roster', { p_session: null })]);
     const slot = (c) => `${GS.md(c.starts_at)} ${GS.time(c.starts_at)}–${GS.time(c.ends_at)}`;
     const today = toLocal(new Date().toISOString()).slice(0, 10);
+    const timeOf = (c) => `${GS.time(c.starts_at)}–${GS.time(c.ends_at)}`;
+    // 已停用、而且沒人選的時段先收起來（批次新增切錯了，停用後就不會一直佔版面）
+    const shownList = list.filter((c) => c.active || c.booked > 0 || A.csShowOff), hiddenOff = list.length - list.filter((c) => c.active || c.booked > 0).length;
+    const days = [...new Set(shownList.map((c) => GS.md(c.starts_at)))];
     m.innerHTML = page('現金', '繳費時段會顯示在預購頁和選現金的訂單頁。辦公室收錢後，在這裡或訂單明細按「收現金」。') + `
 <div class="cardx"><h3>收現金</h3><div class="scanbox"><div class="f"><label for="ch-no">訂單編號</label><input class="input" id="ch-no" placeholder="GS-XXXXXX" autocapitalize="characters"></div><button type="button" class="btn-s" id="ch-go" style="min-height:56px">查詢</button></div><div id="ch-res"></div></div>
 <div class="cardx"><h3>繳費時段</h3><p class="small muted" style="margin:-4px 0 12px">付現金的同學下單時會選一個時段。「會來」是選了這個時段的訂單（不含取消），「還要收」是其中還沒付款的；按「名單」看是誰，可以複製去排班。</p>
 ${loose.length ? `<p class="small" style="margin:0 0 12px"><b>${loose.length} 筆</b>付現金的訂單還沒選時段，或選的時段已經停用、過了（${loose.reduce((a, x) => a + x.qty, 0)} 條、${money(loose.reduce((a, x) => a + x.balance, 0))}）。<button type="button" class="linkbtn" data-roster="">看名單</button></p>` : ''}
-${list.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>時間</th><th>地點</th><th class="r">會來</th><th class="r">還要收</th><th class="r">這段時間收到</th><th></th></tr></thead><tbody>${list.map((c) => `<tr><td>${slot(c)}${c.active ? '' : '<span class="sub">已停用</span>'}${c.note ? `<span class="sub">${e(c.note)}</span>` : ''}</td><td>${e(c.place)}</td><td class="r">${c.booked} 筆<span class="sub">${c.booked_qty} 條</span></td><td class="r">${money(c.due)}<span class="sub">${c.due_orders} 筆沒付</span></td><td class="r">${money(c.paid)}</td>
-<td class="r"><button type="button" class="linkbtn" data-roster="${c.id}">名單</button>　<button type="button" class="linkbtn" data-tog="${c.id}" data-on="${c.active}">${c.active ? '停用' : '恢復'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">還沒有時段</p>'}
+${shownList.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>時間</th><th>地點</th><th class="r">會來</th><th class="r">還要收</th><th class="r">這段時間收到</th><th></th></tr></thead><tbody>${days.map((d) => { const rows = shownList.filter((c) => GS.md(c.starts_at) === d); return `<tr class="grp"><td colspan="6"><b>${e(d)}</b><span class="sub" style="display:inline;margin-left:8px">${rows.length} 個時段・會來 ${rows.reduce((a, c) => a + c.booked, 0)} 筆</span></td></tr>` + rows.map((c) => `<tr><td>${timeOf(c)}${c.active ? '' : '<span class="sub">已停用</span>'}${c.note ? `<span class="sub">${e(c.note)}</span>` : ''}</td><td>${e(c.place)}</td><td class="r">${c.booked} 筆<span class="sub">${c.booked_qty} 條</span></td><td class="r">${money(c.due)}<span class="sub">${c.due_orders} 筆沒付</span></td><td class="r">${money(c.paid)}</td>
+<td class="r"><button type="button" class="linkbtn" data-roster="${c.id}">名單</button>　<button type="button" class="linkbtn" data-edit="${c.id}">修改</button>　<button type="button" class="linkbtn" data-tog="${c.id}" data-on="${c.active}">${c.active ? '停用' : '恢復'}</button></td></tr>`).join(''); }).join('')}</tbody></table></div>` : '<p class="small muted">還沒有時段</p>'}
+${hiddenOff ? `<p class="small muted" style="margin:8px 0 0"><button type="button" class="linkbtn" id="cs-off">${A.csShowOff ? '收起' : '顯示'}已停用、沒人選的時段（${hiddenOff} 個）</button></p>` : ''}
+<div id="cs-edit"></div>
 <div id="cs-roster"></div>
-<h4 class="h3" style="margin:18px 0 10px;font-size:15px">新增時段</h4><div class="grid3">
-${field('cs-d', '日期', `<input class="input" id="cs-d" type="date" value="${today}">`)}${field('cs-a', '開始', '<input class="input" id="cs-a" type="time" value="12:10">')}${field('cs-b', '結束', '<input class="input" id="cs-b" type="time" value="13:30">')}
+<h4 class="h3" style="margin:18px 0 6px;font-size:15px">新增時段</h4><p class="small muted" style="margin:0 0 10px">開好幾天的話，日期按「再加一天」；每一天會照「每段」切成幾個時段，讓同學選幾點來。</p>
+<div class="f"><span class="lab">日期</span><div id="cs-days" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input class="input" type="date" data-day value="${today}" style="width:auto"><button type="button" class="linkbtn" id="cs-more">＋再加一天</button></div></div>
+<div class="grid3" style="margin-top:10px">${field('cs-a', '從', '<input class="input" id="cs-a" type="time" value="12:00">')}${field('cs-b', '到', '<input class="input" id="cs-b" type="time" value="14:00">')}${field('cs-len', '每段', `<select class="input" id="cs-len">${[[0, '不分段（整段一個時段）'], [15, '15 分鐘'], [20, '20 分鐘'], [30, '30 分鐘'], [60, '1 小時']].map(([v, t]) => `<option value="${v}"${v === 30 ? ' selected' : ''}>${t}</option>`).join('')}</select>`)}
 ${field('cs-p', '地點', inp('cs-p', '學生會辦公室', 'maxlength="60"'))}${field('cs-n', '說明（選填）', inp('cs-n', '', 'maxlength="200" placeholder="例如 午休時段"'))}</div>
-<button type="button" class="btn-s" id="cs-add" style="margin-top:12px">新增</button></div>`;
-    $('#cs-add').addEventListener('click', async (ev) => {
-      const d = val('cs-d');
-      const a = await askReason('新增繳費時段', '新增繳費時段');
-      if (a) await busy(ev.target, async () => { await call('gs_admin_save_cash_session', { p: { starts_at: fromLocal(d + 'T' + val('cs-a')), ends_at: fromLocal(d + 'T' + val('cs-b')), place: val('cs-p'), note: val('cs-n') }, p_reason: a.reason }); toast('已新增'); route(); });
+<p class="small" id="cs-prev" style="margin:10px 0 0"></p>
+<button type="button" class="btn-s" id="cs-add" style="margin-top:10px">新增這些時段</button></div>`;
+    // 12/8 會長：開好幾天時，一次切好每天的時段；後台可以改
+    const mm = (t) => { const [h, x] = String(t || '').split(':').map(Number); return h * 60 + x; };
+    const hm = (n) => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+    const plan = () => {
+      const ds = [...new Set($$('[data-day]').map((x) => x.value).filter(Boolean))].sort();
+      const a = mm(val('cs-a')), b = mm(val('cs-b')), len = Number(val('cs-len'));
+      if (!ds.length || !(b > a)) return { err: !ds.length ? '請選日期' : '「到」要比「從」晚', slots: [] };
+      const out = [];
+      ds.forEach((d) => { if (!len) { out.push([d, a, b]); return; } for (let t = a; t < b; t += len) out.push([d, t, Math.min(b, t + len)]); });
+      return { ds, slots: out };
+    };
+    const preview = () => {
+      const p = plan(), el = $('#cs-prev');
+      if (p.err) { el.textContent = p.err; return; }
+      const per = p.slots.length / p.ds.length;
+      el.textContent = `會新增 ${p.ds.length} 天 × ${per} 段＝${p.slots.length} 個時段：` + p.slots.slice(0, 6).map(([d, x, y]) => `${GS.md(d)} ${hm(x)}–${hm(y)}`).join('、') + (p.slots.length > 6 ? ' …' : '');
+    };
+    const bindDays = () => $$('[data-day]').forEach((x) => { x.oninput = preview; });
+    bindDays(); ['cs-a', 'cs-b', 'cs-len'].forEach((id) => $('#' + id).addEventListener('input', preview)); preview();
+    $('#cs-more').addEventListener('click', () => {
+      const ins = $$('[data-day]'), last = ins[ins.length - 1].value;
+      const nx = last ? new Date(new Date(last + 'T12:00:00+08:00').getTime() + 864e5).toISOString().slice(0, 10) : today;
+      $('#cs-more').insertAdjacentHTML('beforebegin', `<input class="input" type="date" data-day value="${nx}" style="width:auto">`);
+      bindDays(); preview();
     });
+    $('#cs-add').addEventListener('click', async (ev) => {
+      const p = plan();
+      if (p.err) { toast(p.err); return; }
+      if (p.slots.length > 60) { toast('一次最多新增 60 個時段，請把每段拉長或分兩次'); return; }
+      const a = await askReason(`新增 ${p.slots.length} 個繳費時段`, '新增繳費時段');
+      if (!a) return;
+      await busy(ev.target, async () => {
+        for (const [d, x, y] of p.slots) {
+          await call('gs_admin_save_cash_session', { p: { starts_at: fromLocal(d + 'T' + hm(x)), ends_at: fromLocal(d + 'T' + hm(y)), place: val('cs-p'), note: val('cs-n') }, p_reason: a.reason });
+        }
+        toast(`已新增 ${p.slots.length} 個時段`); route();
+      });
+    });
+    const off = $('#cs-off'); if (off) off.addEventListener('click', () => { A.csShowOff = !A.csShowOff; route(); });
+    $$('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+      const c = list.find((x) => x.id === b.dataset.edit), box = $('#cs-edit');
+      const loc = (t) => toLocal(t);  // YYYY-MM-DDTHH:MM（台北時間）
+      box.innerHTML = `<div class="note-box" style="margin-top:14px"><h4 class="h3" style="margin:0 0 10px;font-size:15px">修改時段：${e(slot(c))}</h4>${c.booked ? `<p class="small" style="margin:0 0 10px">有 <b>${c.booked} 筆</b>訂單選了這個時段。改時間後，他們的訂單頁會顯示新時間，但之前的確認信寫的是舊時間，建議私訊通知。</p>` : ''}<div class="grid3">
+${field('ce-d', '日期', `<input class="input" id="ce-d" type="date" value="${loc(c.starts_at).slice(0, 10)}">`)}${field('ce-a', '開始', `<input class="input" id="ce-a" type="time" value="${loc(c.starts_at).slice(11, 16)}">`)}${field('ce-b', '結束', `<input class="input" id="ce-b" type="time" value="${loc(c.ends_at).slice(11, 16)}">`)}
+${field('ce-p', '地點', inp('ce-p', c.place, 'maxlength="60"'))}${field('ce-n', '說明（選填）', inp('ce-n', c.note || '', 'maxlength="200"'))}</div>
+<div style="display:flex;gap:10px;margin-top:12px"><button type="button" class="btn-s" id="ce-ok">儲存修改</button><button type="button" class="btn-s quiet" id="ce-x">取消</button></div></div>`;
+      $('#ce-x').addEventListener('click', () => { box.innerHTML = ''; });
+      $('#ce-ok').addEventListener('click', async (ev) => {
+        const d = val('ce-d');
+        if (!d || !(mm(val('ce-b')) > mm(val('ce-a')))) { toast('請填日期，「結束」要比「開始」晚'); return; }
+        const a = await askReason('修改繳費時段', c.booked ? '時段調整（會私訊通知選了的人）' : '時段調整');
+        if (a) await busy(ev.target, async () => { await call('gs_admin_save_cash_session', { p: { id: c.id, starts_at: fromLocal(d + 'T' + val('ce-a')), ends_at: fromLocal(d + 'T' + val('ce-b')), place: val('ce-p'), note: val('ce-n') }, p_reason: a.reason }); toast('已修改'); route(); });
+      });
+      box.scrollIntoView({ block: 'nearest' });
+    }));
     $$('[data-tog]').forEach((b) => b.addEventListener('click', async () => {
       const c = list.find((x) => x.id === b.dataset.tog), on = b.dataset.on !== 'true';
       const a = await askReason(on ? '恢復這個時段' : (c.due_orders ? `停用這個時段（有 ${c.due_orders} 筆還沒付款的訂單選了它，停用後他們的訂單頁會請他們改選，建議也私訊通知）` : '停用這個時段'), on ? '恢復時段' : '時段取消');

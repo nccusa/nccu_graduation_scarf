@@ -253,8 +253,8 @@ ${mem ? `<li>會費優惠價 ${GS.money(cat ? cat.price_member : 340)}：有繳�
     const s = C.seller, e = GS.esc, days = C.pending.retentionDays;
     return `
 <ul>
-<li>用途：處理這次預購的訂單、會費優惠價確認、對帳、領取和寄送、退款，以及這筆訂單的通知。</li>
-<li>資料：姓名、手機、Email、轉帳末五碼；選填的繳會費同學學號和姓名（只存無法還原的雜湊值）；寄送時的收件人和門市。</li>
+<li>用途：處理這次預購的訂單、會費優惠價確認、對帳、領取（可以掃學生證找訂單）和寄送、退款，以及這筆訂單的通知。</li>
+<li>資料：姓名、手機、Email、轉帳末五碼；選填的訂購人學號、繳會費同學學號和姓名（只存無法還原的雜湊值）；寄送時的收件人和門市。</li>
 <li>保存：全部交貨和退款處理完${days ? ` ${e(days)} 天後` : '後'}刪除。資料放在 Supabase、Gmail 和 Cloudflare 的雲端服務，只有負責的幹部看得到；寄送資料會給 7-11 寄件，不會給廠商或其他人。</li>
 <li>你可以私訊 IG ${e(s.instagram)} 或寄信到 ${e(s.email)}，查詢、更正或刪除你的資料。必填的資料不填就沒辦法下單。</li>
 </ul>${C.content && C.content.ga4_id ? '<p>網站用 Google Analytics 統計瀏覽人數，不會傳送你的姓名、手機、Email 或訂單編號。</p>' : ''}${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;

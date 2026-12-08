@@ -3,12 +3,12 @@
    數字和英文用 Archivo，中文全部用思源黑體（Noto Sans TC）。字型放在網站自己的資料夾，
    只收頁面用得到的字，一次載完才顯示，不會一個字一個字換字型。 */
 
-@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=10) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=10) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=10) format("woff2");font-weight:900;font-display:swap}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=10) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=10) format("woff2");font-weight:600;font-display:swap}
-@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=10) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-400.woff2?v=17) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-700.woff2?v=17) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"GS Sans";src:url(fonts/sans-900.woff2?v=17) format("woff2");font-weight:900;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-400.woff2?v=17) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-600.woff2?v=17) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"GS Grot";src:url(fonts/grot-800.woff2?v=17) format("woff2");font-weight:800;font-display:swap}
 
 :root{
   --bg:#FFFFFF; --paper:#F3F4F6; --ink:#0B0B0C; --ink-2:#3A3A3E; --muted:#62646A;
@@ -66,7 +66,8 @@ h1,h2,h3,p{margin:0}
 
 /* 表單 */
 .field{display:grid;gap:6px;margin:0 0 18px;align-content:start}
-.field label,.lab{font-weight:700;font-size:15px;line-height:1.4}
+.field label,.lab,.lab-q{font-weight:700;font-size:15px;line-height:1.4}
+.slots .tile{padding:12px 16px}
 .opt{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
 .input{width:100%;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-ctl);background:#fff;font:400 16px/1.2 var(--sys);transition:border-color var(--fast)}
 .input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--navy-tint)}

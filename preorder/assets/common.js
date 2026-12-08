@@ -10,6 +10,8 @@
   GS.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   GS.pending = (v, label) => (v == null || v === '' ? `<span class="tbd">${GS.esc(label || '待補')}</span>` : GS.esc(v));
   GS.nz = (v) => v != null && v !== '';
+  // 價格的叫法（config.js 的 priceNames）
+  GS.pn = (k) => ((C && C.priceNames) || {})[k] || ({ general: '一般價', member: '會費優惠價', memberRow: '會費優惠價' })[k];
 
   const WD = ['日', '一', '二', '三', '四', '五', '六'];
   function parts(d) {
@@ -187,102 +189,48 @@
     if (btn) { const o = btn.textContent; btn.textContent = '已複製'; setTimeout(() => { btn.textContent = o; }, 1600); }
   };
 
-  // ---------- 預購須知（法律相關文字，正本是「06 預購法律文字草稿」）----------
+  // ---------- 預購須知 ----------
+  // 12/8 會長：頁面上不用寫得那麼全面，和同類預購頁（授權紀念品店、College Collection 的退換貨說明）差不多完整就好。
+  // 〈06 預購法律文字草稿〉是完整的法律整理，改這裡的文字時拿來對照，不要違規；頁面只放精簡版。
+  // 賣方資料（代表人、地址、電話、Email、IG）在頁尾，這裡不重複。
   GS.terms = (cat) => {
-    const s = C.seller, p = C.product, pd = C.pending, e = GS.esc, T = GS.pending;
-    const close = cat && cat.preorder_close_at ? GS.dt(cat.preorder_close_at) : null;
+    const s = C.seller, pd = C.pending, e = GS.esc;
     const open = cat && cat.preorder_open_at ? GS.dt(cat.preorder_open_at) : null;
-    const prov = (k) => (cat && cat.provisional && cat.provisional.includes(k) ? '<span class="tbd">（暫定）</span>' : '');
-    const pickup = cat ? GS.date(cat.pickup_from) : '2027 年 2 月 15 日';
-    const shipDl = cat && cat.ship_info_deadline ? GS.date(cat.ship_info_deadline) : null;
+    const close = cat && cat.preorder_close_at ? GS.dt(cat.preorder_close_at) : null;
+    const prov = cat && cat.provisional && cat.provisional.includes('preorder_close_at') ? '（暫定）' : '';
     const maxq = cat ? cat.max_qty_per_order : null;
+    const mem = !cat || cat.member_price_enabled !== false; // 後台關掉會費優惠價時，須知不提會費優惠價
+    const gen = GS.money(cat ? cat.price_general : 390), fee = GS.money(cat ? cat.shipping_fee : 75);
+    const thr = cat ? cat.threshold : 300, hold = cat ? cat.transfer_hold_days : 3;
     return `
-<section class="terms-sec" id="t-seller"><h3>賣方</h3>
-<p>這次的畢業領巾由<strong>${e(s.name)}</strong>販售，不是代購。訂單、收款、交貨、退貨和退款都由學生會負責。</p>
-<dl class="kv">
-<dt>代表人</dt><dd>${T(s.representative)}</dd>
-<dt>地址</dt><dd>${T(s.address, '待補（會辦搬遷中）')}</dd>
-<dt>電子郵件</dt><dd><a href="mailto:${e(s.email)}">${e(s.email)}</a></dd>
-<dt>Instagram</dt><dd><a href="${e(s.instagramUrl)}" target="_blank" rel="noopener">${e(s.instagram)}</a>（私訊）</dd>
-<dt>電話</dt><dd>${T(s.phone)}</dd>
-</dl></section>
-
-<section class="terms-sec" id="t-product"><h3>商品和示意圖</h3>
-<p>頁面上的商品名稱、價格、規格和說明，都是你和學生會之間契約的一部分。${e(p.imageNote)}如果實物和示意圖有明顯不同，我們會寄信通知已下單的人，你可以選擇取消，全額退款。</p></section>
-
-<section class="terms-sec" id="t-price"><h3>價格和會員價</h3>
+<section class="terms-sec" id="t-price"><h3>價格和付款</h3>
 <ul>
-<li>一般價 ${GS.money(cat ? cat.price_general : 390)}。</li>
-<li>會員價 ${GS.money(cat ? cat.price_member : 340)}：有繳學生會會費的同學是會員（${GS.Info && GS.Info.memberInfo() ? e(GS.Info.memberInfo()) : '哪一學期、在哪裡繳的會費：' + T(null, '待公布')}）。每個會員學號可以用會員價買 1 條，只適用到學生會辦公室領取的訂單。</li>
-<li>會員價的那一條，要<strong>會員本人來領，或帶那位會員的學生證</strong>；兩樣都做不到，現場補 ${GS.money(cat ? cat.price_general - cat.price_member : 50)} 差額，那一條改算一般價。補了差額之後才證明是本人，差額不退。</li>
-<li>不確定自己是不是會員也可以照填：看訂單摘要時會告訴你有沒有比對到，比對不到就算一般價，不會多收。</li>
-<li>選 7-11 寄送的訂單一律 ${GS.money(cat ? cat.price_general : 390)}，每筆訂單另加運費 ${GS.money(cat ? cat.shipping_fee : 65)}（一筆訂單一個包裹）。</li>
-${maxq ? `<li>一筆訂單最多 ${maxq} 條。</li>` : ''}
-<li>可以幫同學一起買：每多填一位會員的學號和姓名，系統比對成功、這個學號也還沒用過，就多一條會員價（一筆最多填 ${cat ? cat.max_members_per_order || 10 : 10} 位）。比對不到時是一般價，可以私訊學生會，人工確認後幫你改。看摘要和送出之間，如果這個學號的額度剛好被別筆訂單用掉，訂單頁會照實顯示一般價並說明原因。</li>
-<li>頁面上的金額是預估，實際金額以送出後訂單頁顯示的為準。</li>
+<li>${GS.pn('general')} ${gen}；7-11 寄送每筆加運費 ${fee}。${maxq ? `一筆最多 ${maxq} 條。` : ''}</li>
+${mem ? `<li>會費優惠價 ${GS.money(cat ? cat.price_member : 340)}：有繳會費的同學每人 1 條，學號和姓名要對得上會費名單，只限到辦公室領。</li>` : ''}
+<li>送出後 ${hold} 天內轉帳到學生會郵局帳戶，或選一個時段到辦公室付現金。請用銀行或郵局帳戶轉帳，不要用街口、LINE Pay。期限內沒付款，訂單會取消。</li>
 </ul></section>
 
-<section class="terms-sec" id="t-pay"><h3>付款</h3>
+<section class="terms-sec" id="t-group"><h3>成團和交貨</h3>
 <ul>
-<li><strong>轉帳</strong>到學生會郵局帳戶：送出訂單後 ${cat ? cat.transfer_hold_days : 3} 天內完成。訂單頁會給你轉帳碼和帳號，轉帳備註請填訂單編號後 6 碼。</li>
-<li><strong>現金</strong>：在公布的繳費時段到學生會辦公室付款，預購截止前付清即可。繳費時段寫在訂單頁和學生會 IG。</li>
-<li>請用銀行或郵局帳戶轉帳（網路銀行、手機銀行、ATM 都可以）。學生會不收信用卡，也請不要用街口、LINE Pay 這類電子支付轉帳，我們會對不到帳。轉帳後我們會在 ${cat ? cat.confirm_workdays : 3} 個工作天內確認，確認後訂單頁會出現領取碼，並寄信通知你。</li>
-<li>轉帳的訂單 ${cat ? cat.transfer_hold_days : 3} 天內沒有付款，我們會先寄信提醒；之後還是沒有款項就會取消，會員價的額度也會釋出。取消前我們會先核對郵局的入帳紀錄，避免取消到已經付款的人。</li>
-<li>回報了轉帳但我們一直對不到款項的，會先寄信請你補正（例如末五碼填錯），還是對不到才會取消。</li>
+<li>預購${open && close ? ` ${open} 到 ${close}${prov}` : '時間確定後公布'}。截止時已付款滿 ${thr} 條才製作；沒滿就全額退款（含運費）。</li>
+<li>辦公室領取${e(GS.Info ? GS.Info.pickupText(cat) : '時間確定後公布')}；7-11 寄送${e(GS.Info ? GS.Info.shipText(cat) : '貨到後依序寄出')}。廠商延後交貨會寄信通知${pd.latestDelivery ? `；到 ${e(pd.latestDelivery)} 還沒交貨，可以取消、全額退款` : ''}。</li>
 </ul></section>
 
-<section class="terms-sec" id="t-group"><h3>預購期間和成團</h3>
+<section class="terms-sec" id="t-return"><h3>取消和退貨</h3>
 <ul>
-<li>預購期間：${open && close ? `${open} 到 ${close}` : T(null)} ${prov('preorder_close_at')}。</li>
-<li>預購<strong>滿 ${cat ? cat.threshold : 300} 條</strong>才會向廠商下單製作，以截止時已付款的條數計算。</li>
-<li>預購截止後 ${T(pd.resultDays)} 天內，我們會在學生會 IG 和訂單頁公布結果，也會寄信通知。</li>
-<li>沒有滿 ${cat ? cat.threshold : 300} 條：這次預購不成立，已付款的訂單全額退款（含運費），在公布後 15 天內退完；${e(pd.refundFeeNote)}。</li>
-</ul></section>
-
-<section class="terms-sec" id="t-delivery"><h3>領取和寄送</h3>
-<p>下單時選一種，預購截止前都可以在訂單頁改（運費多退少補）：</p>
-<ul>
-<li><strong>到學生會辦公室領取</strong>（免運費）：${GS.Info ? e(GS.Info.pickupText(cat)) : '時間待公布'}開放。請出示訂單頁的領取碼。會員價的那一條要會員本人來領，或帶那位會員的學生證；同一筆訂單的會員可以各自來領自己那一條。</li>
-<li><strong>7-11 店到店寄送</strong>（每筆 ${GS.money(cat ? cat.shipping_fee : 65)}）：${GS.Info ? e(GS.Info.shipText(cat)) : '到貨後寄出'}。收件人請填真實姓名，取件時要核對證件。寄送門市可以改到 ${shipDl ? e(shipDl) : T(null)}。門市保留 7 天，沒取件會退回學生會，我們會再聯絡你改成領取或重寄。</li>
-</ul>
-<p>以上是<strong>預計</strong>日期。廠商交期延後時，我們會盡早寄信通知並更新訂單頁。如果到 ${T(pd.latestDelivery)} 還沒辦法交貨，你可以取消訂單，全額退款。</p></section>
-
-<section class="terms-sec" id="t-return"><h3>取消、退貨和退款</h3>
-<dl class="steps">
-<dt>付款前</dt><dd>可以隨時在訂單頁取消。</dd>
-<dt>已付款、預購還沒截止</dt><dd>私訊或寄信給學生會申請取消，全額退款。</dd>
-<dt>預購截止、向廠商下單後，收到領巾前</dt><dd>已經依訂單數量製作，這段期間不接受取消。</dd>
-<dt>收到領巾後 7 天內</dt><dd>依消費者保護法第 19 條，你可以不說明理由退貨，不用負擔任何費用。
-<ul>
-<li>7 天從收到的隔天開始算，例如 2 月 16 日領取，可以在 2 月 23 日前提出。</li>
-<li>寄信到 <a href="mailto:${e(s.email)}">${e(s.email)}</a> 或私訊學生會 IG，寫訂單編號和「我要退貨」。用 Email 或私訊提出都算數，7 天內送出就可以。</li>
-<li>拿回學生會辦公室，或用 7-11 寄回（我們給你寄件編號，運費由學生會付）。</li>
-<li>為了檢查拆開包裝、試戴都沒關係；領巾如果有弄髒、破損，依民法第 259 條，可能要依減少的價值償還一部分。</li>
-<li>收到退回的領巾後 15 天內，退還你付的全部金額（含寄送訂單的運費）。</li>
-</ul></dd>
-<dt>收到瑕疵品</dt><dd>繡錯、破損、和商品說明不符，不受 7 天限制，發現後請盡快告訴我們，可以換新或退款。換貨方式：${T(pd.exchangeMethod)}。</dd>
-</dl></section>
-
-<section class="terms-sec" id="t-confirm"><h3>訂單確認和保存</h3>
-<p>送出前，系統會列出數量、價格、運費、總金額、付款和領取方式，請確認後再送出。送出後會出現訂單頁，也會寄確認信；訂單頁和信裡都附這份須知，可以存檔或列印。訂單成立後，你和學生會都同意用網頁和電子郵件作為意思表示的方式。</p>
-<p>這次預購不用註冊帳號。訂單頁的專屬連結等於這筆訂單的鑰匙，請不要轉給別人；連結外流或發現有人冒用，請馬上通知學生會，我們會暫停這筆訂單的變更。</p></section>
-
-<section class="terms-sec" id="t-help"><h3>有問題怎麼辦</h3>
-<p>私訊學生會 IG（${e(s.instagram)}）或寄信到 ${e(s.email)}，我們會在 3 個工作天內回覆。沒有得到妥善處理時，你也可以撥打行政院消費者服務專線 1950，或到行政院消費者保護會網站線上申訴。這份須知的條文有疑義時，以對你有利的方式解釋。</p></section>`;
+<li>預購截止前可以取消，已付款的全額退款。截止、向廠商下單後就不能取消。</li>
+<li>收到後 7 天內可以退貨，不用說明理由，請保持完整、沒有弄髒；寄回的運費由學生會付，收到退貨後 15 天內退款。</li>
+<li>有瑕疵或和說明不符，請盡快告訴我們，換新或退款。</li>
+<li>頁面上的圖是示意圖，顏色和光澤以實物為準。</li>
+<li>有問題請私訊 IG ${e(s.instagram)} 或寄信到 <a href="mailto:${e(s.email)}">${e(s.email)}</a>。</li>
+</ul></section>`;
   };
-
 
   // 預購須知拆成一節一節，收合時先看到一句重點
   const TSUM = {
-    't-seller': '這次由政大學生會販售，不是代購',
-    't-product': '圖片是示意圖；實物明顯不同可以取消、全額退款',
-    't-price': '會員每人 1 條會員價，限辦公室領、本人或帶學生證；寄送一律一般價',
-    't-pay': '轉帳或到辦公室付現金，轉帳的請在期限內完成',
+    't-price': '轉帳或到辦公室付現金，期限內沒付款會取消',
     't-group': '滿 300 條才製作，沒滿全額退款',
-    't-delivery': '到辦公室領，或 7-11 寄送（時間暫定，確定後公布）',
-    't-return': '收到後 7 天內可以不說明理由退貨，運費學生會付',
-    't-confirm': '訂單頁和確認信都附這份須知，連結不要轉給別人',
-    't-help': '私訊 IG 或寄信，3 個工作天內回覆',
+    't-return': '截止前可以取消；收到後 7 天內可以退貨',
   };
   GS.termsList = (cat) => {
     const box = document.createElement('div');
@@ -300,20 +248,16 @@ ${maxq ? `<li>一筆訂單最多 ${maxq} 條。</li>` : ''}
     return list;
   };
 
-  // ---------- 個資告知（個資法第 8 條）----------
+  // ---------- 個資告知（個資法第 8 條的項目，寫精簡版）----------
   GS.privacy = () => {
-    const s = C.seller, e = GS.esc, T = GS.pending;
+    const s = C.seller, e = GS.esc, days = C.pending.retentionDays;
     return `
-<p>${e(s.name)}（以下稱「我們」）為了處理這次畢業領巾預購，會蒐集你的個人資料，依個人資料保護法第 8 條告知：</p>
-<ol>
-<li><strong>目的</strong>：處理訂單和會員價確認、付款對帳、領取和寄送、退貨和退款，以及和這筆訂單有關的通知。</li>
-<li><strong>類別</strong>：訂購人的姓名、手機、Email；轉帳付款時的轉出帳號末五碼和銀行；選填的會員學號和姓名（只用來確認會員價，系統只保存無法還原的雜湊值，不保存原文）；選擇寄送時的收件人姓名、手機、7-11 門市；下單時的網路來源（只保存雜湊值，用來防止大量假訂單）。</li>
-<li><strong>期間</strong>：從你下單起，到全部商品交付、退貨和退款都處理完後 ${T(C.pending.retentionDays, '待決定')} 天為止，期滿刪除；帳目只留下不含個人資料的統計數字。</li>
-<li><strong>地區</strong>：台灣，以及我們使用的雲端服務所在地：資料庫 Supabase（主機在日本東京）、寄信 Google Gmail、人機驗證 Cloudflare Turnstile。</li>
-<li><strong>對象和方式</strong>：學生會負責預購和財務的幹部，以電子方式處理。選擇寄送時，寄送資料會提供給統一超商（7-11 交貨便）寄件。雲端服務只替我們保存和傳送資料。我們不會把你的資料提供給製作廠商或其他第三方，也不會用在預購以外的用途。</li>
-<li><strong>你的權利</strong>：你可以請求查詢、閱覽、製給複製本、補充或更正、停止蒐集處理利用，或刪除你的個人資料，請私訊學生會 IG（${e(s.instagram)}）或寄信到 ${e(s.email)}。已付款、還沒交貨的訂單，刪除前我們會先和你確認退款或交貨方式。</li>
-<li><strong>不提供的影響</strong>：訂購人和寄送資料是完成訂單必須的，不提供就沒辦法下單。會員學號和姓名可以不填，不填的那一條以一般價計算。</li>
-</ol>${C.content && C.content.ga4_id ? '<p>網站用 Google Analytics 統計瀏覽人數和頁面使用情形，只記錄頁面路徑和操作，不會把你的姓名、手機、Email 或訂單編號傳給 Google。</p>' : ''}${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;
+<ul>
+<li>用途：處理這次預購的訂單、會費優惠價確認、對帳、領取和寄送、退款，以及這筆訂單的通知。</li>
+<li>資料：姓名、手機、Email、轉帳末五碼；選填的繳會費同學學號和姓名（只存無法還原的雜湊值）；寄送時的收件人和門市。</li>
+<li>保存：全部交貨和退款處理完${days ? ` ${e(days)} 天後` : '後'}刪除。資料放在 Supabase、Gmail 和 Cloudflare 的雲端服務，只有負責的幹部看得到；寄送資料會給 7-11 寄件，不會給廠商或其他人。</li>
+<li>你可以私訊 IG ${e(s.instagram)} 或寄信到 ${e(s.email)}，查詢、更正或刪除你的資料。必填的資料不填就沒辦法下單。</li>
+</ul>${C.content && C.content.ga4_id ? '<p>網站用 Google Analytics 統計瀏覽人數，不會傳送你的姓名、手機、Email 或訂單編號。</p>' : ''}${C.content && C.content.privacy_extra ? GS.nl2p(C.content.privacy_extra) : ''}`;
   };
 
   // 頁內確認視窗（預覽頁的框架會擋掉 confirm／alert）
@@ -337,7 +281,7 @@ ${maxq ? `<li>一筆訂單最多 ${maxq} 條。</li>` : ''}
     w.className = 'teststrip';
     w.innerHTML = `<div class="in"><span class="dot" aria-hidden="true"></span><b>測試環境</b><span class="why">訂單只存在這台裝置，不會收錢</span>
 <details class="more"><summary>說明</summary><div class="pop">
-<p>收款帳號是假的。假會員：學號 <b>114ZU0001</b>、姓名 <b>王小明</b>（另有 113201002 陳大文）。訂單頁可以按「模擬付款」看付款後的畫面。</p>
+<p>收款帳號是假的。假的繳會費同學：學號 <b>114ZU0001</b>、姓名 <b>王小明</b>（另有 113201002 陳大文）。訂單頁可以按「模擬付款」看付款後的畫面。</p>
 <div class="acts"><a class="linkbtn" href="admin/index.html" style="display:inline-flex;align-items:center">開後台</a><button type="button" class="linkbtn" id="gs-replay">重播開場動畫</button><button type="button" class="linkbtn" id="gs-reset">清空測試訂單</button></div></div></details></div>`;
     document.body.prepend(w);
     GS.topPad();

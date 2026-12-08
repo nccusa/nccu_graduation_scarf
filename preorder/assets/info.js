@@ -22,21 +22,14 @@
   }
   // 會員資格的說明（哪一學期、在哪裡繳的會費、大約多少錢）：會長提供後在後台填
   const memberInfo = () => (C.content && C.content.member_info) || '';
+  // 12/8 會長：重複的拿掉。付款、領取時間、成團、退貨都在旁邊的時程和下面的預購須知（收合時就看得到一句重點），這裡只留須知裡沒有的
   function faqItems(cat) {
-    const m = v(cat, 'price_member', 340), g = v(cat, 'price_general', 390), f = v(cat, 'shipping_fee', 65), th = v(cat, 'threshold', 300);
-    const S = C.seller, sv = C.survey;
+    const sv = C.survey, mem = !cat || cat.member_price_enabled !== false;
     return [
-      ['只有這一款嗎？', `對，第一批只做這一款：品牌藍底、白色刺繡，左邊英文圓形校徽，右邊直式書法校名。畢業領巾實驗室 ${sv.responses.toLocaleString('en-US')} 份問卷裡，${sv.navyPct}% 選了品牌藍。`],
-      ['會員價怎麼算？', `有繳學生會會費的同學是會員（${memberInfo() ? e(memberInfo()) : '哪一學期、在哪裡繳的會費：' + T(null, '待公布')}）。每個會員學號可以用 ${money(m)} 買 1 條，其他的都是 ${money(g)}。會員價只限到辦公室領取；選寄送的一律 ${money(g)}。`],
-      ['會員價那一條要怎麼領？', `要<b>會員本人來領，或帶那位會員的學生證</b>。兩樣都做不到，現場補 ${money(g - m)} 差額，那一條改算一般價；補了之後才證明是本人，差額不退。`],
-      ['不確定自己是不是會員？', '照填就好。看訂單摘要時會告訴你有沒有比對到；比對不到就算一般價，不會多收。確定是會員卻比對不到，可以私訊學生會，我們人工確認後幫你改。'],
-      ['可以幫同學一起買嗎？', `可以，一筆要買幾條都行。有繳會費的同學，每多填一位會員的學號和姓名，就多一條會員價（同一個學號只能用一次，一筆最多填 ${v(cat, 'max_members_per_order', 10)} 位）。會員價那幾條，要本人來領或帶他的學生證。`],
-      ['怎麼付款？', `轉帳到學生會郵局帳戶，或到辦公室付現金。請用銀行或郵局帳戶轉帳（網路銀行、手機銀行、ATM 都可以），不要用街口、LINE Pay 這類電子支付，我們會對不到帳。送出後訂單頁就有帳號和轉帳碼，備註填訂單編號後 6 碼；我們 ${v(cat, 'confirm_workdays', 3)} 個工作天內對帳，對完訂單頁會出現領取碼。`],
-      ['什麼時候拿得到？', `到辦公室領取${pickupText(cat)}；選 7-11 寄送的${shipText()}，每筆運費 ${money(f)}。時間確定或有變，會更新在這裡和訂單頁，也會寄信通知。`],
-      [`沒有滿 ${th} 條會怎樣？`, '這次預購就不成立，已付款的全額退款（含運費），結果會公布在學生會 IG 和訂單頁。'],
-      ['可以退貨嗎？', '收到領巾後 7 天內，可以不說明理由退貨，運費學生會付，做法寫在<button type="button" class="linkbtn" data-term="t-return">預購須知・取消和退貨</button>。預購截止、向廠商下單之後，到拿到領巾前不能取消。'],
-      ['校友或不是學生可以買嗎？', '可以，不用填學號，用手機和 Email 下單、查訂單。人在國外的話，可以填台灣親友當收件人，我們只寄台灣的 7-11。'],
-      ['還有問題要問誰？', `私訊學生會 IG（${e(S.instagram)}）或寄信到 ${e(S.email)}。`],
+      ['只有這一款嗎？', `對，只做這一款。畢業領巾實驗室 ${sv.responses.toLocaleString('en-US')} 份問卷裡，${sv.navyPct}% 選了品牌藍。`],
+      ...(mem ? [['不確定自己有沒有繳會費？', '照填就好。看訂單摘要時會告訴你有沒有比對到，比對不到就算' + GS.pn('general') + '。確定有繳會費卻對不到，私訊學生會，我們查過後幫你改。']] : []),
+      ['可以幫同學一起買嗎？', mem ? `可以，一筆要買幾條都行。幫有繳會費的同學買，多填他的學號和姓名，就多一條會費優惠價（一筆最多 ${v(cat, 'max_members_per_order', 10)} 位）。` : '可以，一筆要買幾條都行。'],
+      ['校友或不是學生可以買嗎？', '可以，不用填學號。人在國外的話，收件人填台灣的親友就好，我們只寄台灣的 7-11。'],
     ];
   }
 
@@ -56,18 +49,19 @@
       if (cat && cat.preorder_close_at) rows.push([GS.md(cat.preorder_close_at), `${GS.time(cat.preorder_close_at)} 預購截止` + pv('preorder_close_at')]);
       rows.push(['截止後', `公布有沒有滿 ${v(cat, 'threshold', 300)} 條，滿了就向廠商下單`]);
       rows.push(['到貨後', '寄出 7-11 寄送的訂單<span class="tbd">（時間暫定）</span>']);
-      rows.push([(cat ? GS.md(cat.pickup_from) : '開學後') + ' 起', '學生會辦公室開放領取' + pv('pickup_from')]);
+      rows.push([cat ? GS.md(cat.pickup_from) + ' 起' : '開學後', '學生會辦公室開放領取' + pv('pickup_from')]);
       el.innerHTML = `<ol class="tl">${rows.map(([a, b]) => `<li><span class="w">${a}</span><span>${b}</span></li>`).join('')}</ol>`;
     },
     specs(el) {
       const P = C.product;
-      // 材質、刺繡、產地、保養：資料到了才分開列；還沒到的合成一行，不要整排「打樣後公布」
-      const later = [['材質', P.material], ['刺繡', P.embroidery], ['產地', P.origin], ['保養', P.care]];
-      const known = later.filter(([, x]) => x), missing = later.filter(([, x]) => !x).map(([k]) => k);
+      // 材質、產地、刺繡、保養：資料到了才分開列；還沒到的合成一行（刺繡、保養還沒到就不列，款式已寫白色刺繡）
+      // 校徽授權寫在頁尾，這裡不重複（12/8 會長：拿掉重複的字）
+      const later = [['材質', P.material], ['產地', P.origin], ['刺繡', P.embroidery], ['保養', P.care]];
+      const known = later.filter(([, x]) => x), missing = later.filter(([k, x]) => !x && (k === '材質' || k === '產地')).map(([k]) => k);
       el.innerHTML = `<dl class="spec">${[
         ['款式', '品牌藍底、白色刺繡'], ['左側', '英文圓形校徽'], ['右側', '直式書法校名「國立政治大學」'],
         ['尺寸', e(P.size)], ...known.map(([k, x]) => [k, e(x)]),
-        ...(missing.length ? [[missing.join('、'), '廠商打樣後一起公布']] : []), ['校徽', e(P.license)],
+        ...(missing.length ? [[missing.join('、'), '廠商打樣後公布']] : []),
       ].map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join('')}</dl>`;
     },
     terms(el, cat, opts) {

@@ -6,7 +6,7 @@
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
-  const KEY = 'gs_intro_v48', NF = 72;
+  const KEY = 'gs_intro_v48f', NF = 72;  // 12/8 換成 Mac 算的 v48 正式渲染：換新 KEY，看過舊版的人會再播一次
   // 先載小圖（很快就能播），背景再換成高解析度（hd/ 資料夾）；省流量模式或很慢的網路只用小圖
   const HD = (() => { const c = navigator.connection; return !(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); })();
   // 一進來先自動播一小段（領巾往下掉），之後才跟著捲動；捲動從這一格接著播
@@ -18,7 +18,7 @@
   const store = () => { for (const k of ['localStorage', 'sessionStorage']) { try { const s = window[k]; s.setItem('gs_t', '1'); s.removeItem('gs_t'); return s; } catch (e) { /* 換下一個 */ } } return null; };
   const seen = () => { const s = store(); return !!s && s.getItem(KEY) === '1'; };
   const markSeen = () => { const s = store(); if (s) s.setItem(KEY, '1'); };
-  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v47', 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
+  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v48', 'gs_intro_v47', 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
   function loadImg(src) { return new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
   // 寬於 5:4 用橫幅，否則用直式
   const pick = (w, h) => (w / Math.max(1, h) > 1.25 ? 'wide' : 'tall');
@@ -54,7 +54,7 @@
       if (img) put(img);
       return { stage: p < 0.55 ? 0 : p < 0.92 ? 1 : 2, turn: p };
     }
-    const url = (name) => base + SETS[set].dir + name;
+    const url = (name) => base + SETS[set].dir + name + '?v=48f';  // 換圖時改這裡，避免手機用到舊的快取
     async function fetchStill() { const g = gen; const im = await loadImg(url('front.webp')); if (g === gen) { still = im; draw(last); } }
     async function fetchSeq() {
       const g = gen;

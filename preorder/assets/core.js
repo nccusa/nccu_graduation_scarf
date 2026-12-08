@@ -1,8 +1,8 @@
-// 下單的核心：數量、會員價、領取方式、聯絡、付款、確認和送出。
+// 下單的核心：數量、會費優惠價、領取方式、聯絡、付款、確認和送出。
 // 三個版本都用這一份，只是把各區塊（data-block）放在不同位置：
-// qty 數量、members 會員價、delivery 領取方式、contact 聯絡、pay 付款、total 金額、confirm 確認。
-// 數量不設上限（後台可以另外設；伺服器另有每筆 200 條的保險上限）。會員價：每個會員學號 1 條、只限到辦公室領。
-// v3（12/8）：會員比對在「看訂單摘要」時由伺服器做（要過人機驗證），預估金額照比對結果算，不先假設會員都是 340。
+// qty 數量、members 會費優惠價、delivery 領取方式、contact 聯絡、pay 付款、total 金額、confirm 確認。
+// 數量不設上限（後台可以另外設；伺服器另有每筆 200 條的保險上限）。會費優惠價：每個會員學號 1 條、只限到辦公室領。
+// v3（12/8）：會費名單比對在「看訂單摘要」時由伺服器做（要過人機驗證），預估金額照比對結果算，不先假設會員都是 340。
 (function () {
   const C = window.GS_CONFIG, GS = window.GS, $ = GS.$, $$ = GS.$$, e = GS.esc;
   const DRAFT = 'gs_draft_v3';
@@ -39,19 +39,20 @@
   const pcKeyNow = () => JSON.stringify([st.qty, st.delivery, memberOn() && st.delivery !== 'ship' ? memberList().map((m) => [m.sid.trim().toUpperCase(), m.name.trim()]) : []]);
   const pcValid = () => st.pc && st.pcKey === pcKeyNow();
   function estimate() {
-    const gp = g('price_general', 390), mp = g('price_member', 340), fee = g('shipping_fee', 65);
+    const gp = g('price_general', 390), mp = g('price_member', 340), fee = g('shipping_fee', 75);
     const ship = st.delivery === 'ship';
     const filled = memberOn() && !ship ? Math.min(memberList().length, st.qty) : 0;
-    const nMem = pcValid() ? st.pc.matched : 0;
-    const sub = nMem * mp + (st.qty - nMem) * gp;
-    const parts = [];
-    if (nMem) parts.push(`會員價 ${GS.money(mp)} × ${nMem}`);
-    if (st.qty - nMem) parts.push(`一般價 ${GS.money(gp)} × ${st.qty - nMem}`);
-    if (ship) parts.push(`運費 ${GS.money(fee)}`);
-    // 還沒比對：先全部用一般價算，告訴同學看摘要時才會比對
+    // 12/8 會長選「手機下方常駐金額列」：還沒比對時，先假設填的會員都符合（預估），看訂單摘要時才真的比對
     const pending = filled > 0 && !pcValid();
-    return { sub, fee: ship ? fee : 0, total: sub + (ship ? fee : 0), qty: st.qty, nMem, filled, pending,
-      text: parts.join('・') + (pending ? `。填的 ${filled} 位會員，看訂單摘要時比對，符合的每條少 ${GS.money(gp - mp)}` : '') };
+    const nMem = pcValid() ? st.pc.matched : filled;
+    const sub = nMem * mp + (st.qty - nMem) * gp;
+    const lines = [];
+    if (nMem) lines.push([`會費優惠價 ${GS.money(mp)} × ${nMem}`, GS.money(nMem * mp)]);
+    if (st.qty - nMem) lines.push([`${GS.pn('general')} ${GS.money(gp)} × ${st.qty - nMem}`, GS.money((st.qty - nMem) * gp)]);
+    if (ship) lines.push(['7-11 運費', GS.money(fee)]);
+    const note = pending ? `會費優惠價在按「看訂單摘要」時比對，比對不到的那條算${GS.pn('general')}（每條多 ${GS.money(gp - mp)}）` : '';
+    return { sub, fee: ship ? fee : 0, total: sub + (ship ? fee : 0), qty: st.qty, nMem, filled, pending, lines, note,
+      text: lines.map((l) => l[0]).join('・') + (note ? '。' + note : '') };
   }
 
   // ---------- 各區塊 ----------
@@ -65,13 +66,13 @@
       qi.addEventListener('change', () => setQty(parseInt(qi.value, 10) || 1));
       qi.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); qi.blur(); } });
     },
-    // 會員價：一列一位會員（學號＋姓名）。每位會員 1 條；幫別的會員一起買就再加一列。
+    // 會費優惠價：一列一位繳會費同學（學號＋姓名）。每位繳會費同學 1 條；幫別的會員一起買就再加一列。
     members(el) {
       const mp = GS.money(g('price_member', 340)), gp = GS.money(g('price_general', 390));
-      if (!memberOn()) { el.innerHTML = `<p class="small muted">這次不提供會員價，每條 ${gp}。</p>`; return; }
+      if (!memberOn()) { el.innerHTML = `<p class="small muted">這次不提供會費優惠價，每條 ${gp}。</p>`; return; }
       if (st.delivery === 'ship') {
         const k = memberList().length;
-        el.innerHTML = `<div class="mem mem-off"><p><b>會員價只限到學生會辦公室領取。</b>你選了 7-11 寄送，${st.qty} 條都是一般價 ${gp}${k ? `（你填的 ${k} 位會員也一樣）` : ''}。</p>${g('pickup_enabled', true) === false ? '' : '<button type="button" class="linkbtn" data-to-pickup>改成到辦公室領，用會員價</button>'}</div>`;
+        el.innerHTML = `<div class="mem mem-off"><p><b>會費優惠價只限到學生會辦公室領取。</b>你選了 7-11 寄送，${st.qty} 條都是${GS.pn('general')} ${gp}${k ? `（你填的 ${k} 位繳會費同學也一樣）` : ''}。</p>${g('pickup_enabled', true) === false ? '' : '<button type="button" class="linkbtn" data-to-pickup>改成到辦公室領，用會費優惠價</button>'}</div>`;
         const b = el.querySelector('[data-to-pickup]');
         if (b) b.addEventListener('click', () => { st.delivery = 'pickup'; GS.Order.render(); changed(true); });
         return;
@@ -79,12 +80,11 @@
       const room = Math.min(st.qty, 50);
       while (st.members.length > Math.max(1, room)) st.members.pop();
       const info = GS.Info && GS.Info.memberInfo();
-      const diff = GS.money(g('price_general', 390) - g('price_member', 340));
-      el.innerHTML = `<div class="mem"><p class="mem-h"><b>會員價 ${mp}</b>　有繳學生會會費的同學每人 1 條，只限到學生會辦公室領取。其他的都是 ${gp}。</p>
-<ul class="mem-rules small"><li>會員資格：${info ? e(info) : GS.pending(null, '哪一學期、在哪裡繳的會費，待公布')}</li><li>會員價那一條要<b>本人來領，或帶那位會員的學生證</b>，不然現場補 ${diff}。</li><li>不確定是不是會員也可以照填，看摘要時會比對，對不到就算一般價。</li></ul>
-${st.members.map((m, i) => `<div class="row2 mem-row"><div class="field"><label for="m-sid-${i}">${i ? `第 ${i + 1} 位會員的學號` : '會員學號'}<span class="opt">選填</span></label><input class="input" id="m-sid-${i}" data-i="${i}" data-k="sid" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${e(m.sid)}"></div>
-<div class="field"><label for="m-name-${i}">會員姓名<span class="opt">選填</span></label><input class="input" id="m-name-${i}" data-i="${i}" data-k="name" maxlength="20" autocomplete="off" value="${e(m.name)}">${i ? `<button type="button" class="linkbtn small mem-del" data-del="${i}">拿掉這位</button>` : ''}</div></div>`).join('')}
-${st.members.length < room ? `<button type="button" class="linkbtn small" data-add>＋幫其他會員一起買，再加一位</button>` : ''}</div>`;
+      el.innerHTML = `<div class="mem"><p class="mem-h"><b>會費優惠價 ${mp}</b>　有繳會費的同學每人 1 條，只限到辦公室領。</p>
+<ul class="mem-rules small"><li>怎麼算有繳會費：${info ? e(info) : GS.pending(null, '哪一學期、在哪裡繳的會費，待公布')}</li><li>有繳會費才填，學號和姓名都要填。看摘要時會比對會費名單，對得上就是會費優惠價，對不到算${GS.pn('general')}。</li></ul>
+${st.members.map((m, i) => `<div class="row2 mem-row"><div class="field"><label for="m-sid-${i}">${i ? `第 ${i + 1} 位繳會費同學的學號` : '繳會費同學的學號'}</label><input class="input" id="m-sid-${i}" data-i="${i}" data-k="sid" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${e(m.sid)}"></div>
+<div class="field"><label for="m-name-${i}">繳會費同學的姓名</label><input class="input" id="m-name-${i}" data-i="${i}" data-k="name" maxlength="20" autocomplete="off" value="${e(m.name)}">${i ? `<button type="button" class="linkbtn small mem-del" data-del="${i}">拿掉這位</button>` : ''}</div></div>`).join('')}
+${st.members.length < room ? `<button type="button" class="linkbtn small" data-add>＋幫其他繳會費的同學一起買，再加一位</button>` : ''}</div>`;
       el.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', () => {
         st.members[+inp.dataset.i][inp.dataset.k] = inp.value; err(inp, null);
         blocks('delivery').forEach(R.delivery); changed(false);
@@ -94,11 +94,11 @@ ${st.members.length < room ? `<button type="button" class="linkbtn small" data-a
       el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { st.members.splice(+b.dataset.del, 1); blocks('members').forEach(R.members); changed(true); }));
     },
     delivery(el) {
-      const fee = g('shipping_fee', 65), ct = C.content || {};
-      const pk = ct.pickup_info || `${GS.Info ? GS.Info.pickupText(cat) : ''}，帶領取碼來拿。${memberOn() ? '會員價只限這個方式。' : ''}`;
+      const fee = g('shipping_fee', 75), ct = C.content || {};
+      const pk = ct.pickup_info || `${GS.Info ? GS.Info.pickupText(cat) : ''}，帶領取碼來拿。${memberOn() ? '會費優惠價只限這個方式。' : ''}`;
       const sp = ct.ship_info || (GS.Info ? GS.Info.shipText(cat) : '貨到後依序寄出') + '。';
       const lose = memberOn() && st.delivery !== 'ship' ? memberList().length : 0;
-      const spNote = memberOn() ? (lose ? `選這個，你填的 ${lose} 位會員不能用會員價，每條多 ${GS.money(g('price_general', 390) - g('price_member', 340))}。` : '不適用會員價。') : '';
+      const spNote = memberOn() ? (lose ? `選這個，你填的 ${lose} 位繳會費同學不能用會費優惠價，每條多 ${GS.money(g('price_general', 390) - g('price_member', 340))}。` : '不適用會費優惠價。') : '';
       el.innerHTML = `<fieldset class="tiles"><legend class="vh">怎麼拿到領巾</legend>
 ${g('pickup_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="delivery" value="pickup"${st.delivery === 'pickup' ? ' checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">${e(pk)}</span></label>`}
 ${g('ship_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="delivery" value="ship"${st.delivery === 'ship' ? ' checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(fee)}</span><span class="d">${e(sp)}${spNote ? `<b class="d-warn">${e(spNote)}</b>` : ''}</span></label>`}</fieldset>
@@ -120,14 +120,24 @@ ${g('ship_enabled', true) === false ? '' : `<label class="tile"><input type="rad
     pay(el) {
       const cs = cat && cat.cash_sessions ? cat.cash_sessions : [];
       const ct = C.content || {};
-      const slots = cs.length ? cs.slice(0, 2).map((s) => `${GS.md(s.starts_at)} ${GS.time(s.starts_at)}–${GS.time(s.ends_at)}`).join('、') + (cs.length > 2 ? ' 等' : '') : '時段公布在學生會 IG';
+      const slots = cs.length ? cs.slice(0, 2).map(slotText).join('、') + (cs.length > 2 ? ' 等' : '') : '時段公布在學生會 IG';
       // 後台可以整段改寫；{時段} 會換成最近的繳費時段
-      const cash = ct.cash_info ? ct.cash_info.replace(/\{時段\}/g, slots) : `${slots}，預購截止前付清。`;
+      const cash = ct.cash_info ? ct.cash_info.replace(/\{時段\}/g, slots) : cs.length ? '選一個時段到學生會辦公室付款，預購截止前付清。' : `${slots}，預購截止前付清。`;
+      // v4：付現金的人選一個時段（後台看每個時段會有誰來，好安排人力）
+      if (st.cashSession && !cs.some((s) => s.id === st.cashSession)) st.cashSession = null;
       el.innerHTML = `<fieldset class="tiles"><legend class="vh">付款方式</legend>
 ${g('transfer_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="pay" value="transfer"${st.pay === 'transfer' ? ' checked' : ''}><span class="t">轉帳</span><span class="p"></span><span class="d">送出後 ${g('transfer_hold_days', 3)} 天內轉帳到學生會郵局帳戶。</span></label>`}
 ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="pay" value="cash"${st.pay === 'cash' ? ' checked' : ''}><span class="t">到辦公室付現金</span><span class="p"></span><span class="d">${e(cash)}</span></label>`}</fieldset>
-<div class="field last5"${st.pay === 'transfer' ? '' : ' hidden'} style="margin-top:16px"><label for="b-last5">轉出帳號末五碼</label><input class="input" id="b-last5" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 個數字"><span class="hint">你等一下要用哪個帳戶轉帳，就填那個帳號的末五碼，我們用它確認是你轉的。請用銀行或郵局帳戶轉帳（網路銀行、手機銀行、ATM 都可以），不要用街口、LINE Pay 這類電子支付。</span></div>`;
-      el.querySelectorAll('input[name=pay]').forEach((r) => r.addEventListener('change', () => { st.pay = r.value; el.querySelector('.last5').hidden = st.pay !== 'transfer'; changed(true); }));
+<div class="field last5"${st.pay === 'transfer' ? '' : ' hidden'} style="margin-top:16px"><label for="b-last5">轉出帳號末五碼</label><input class="input" id="b-last5" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 個數字"><span class="hint">填你要轉出的那個帳戶的末五碼，我們用來對帳。請從銀行或郵局帳戶轉，不要用街口、LINE Pay。</span></div>
+${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} style="margin-top:16px"><span class="lab-q" id="cash-q">哪個時段來付現金</span>
+<fieldset class="tiles slots" aria-labelledby="cash-q">${cs.map((s) => `<label class="tile"><input type="radio" name="cash-slot" value="${e(s.id)}"${st.cashSession === s.id ? ' checked' : ''}><span class="t">${e(slotText(s))}</span><span class="p"></span><span class="d">${e(s.place)}${s.note ? '・' + e(s.note) : ''}</span></label>`).join('')}</fieldset>
+<span class="hint">送出後還可以在訂單頁改時段。</span></div>` : ''}`;
+      el.querySelectorAll('input[name=pay]').forEach((r) => r.addEventListener('change', () => {
+        st.pay = r.value; el.querySelector('.last5').hidden = st.pay !== 'transfer';
+        const cp = el.querySelector('.cashpick'); if (cp) cp.hidden = st.pay !== 'cash';
+        changed(true);
+      }));
+      el.querySelectorAll('input[name=cash-slot]').forEach((r) => r.addEventListener('change', () => { st.cashSession = r.value; err(el.querySelector('input[name=cash-slot]'), null); changed(false); }));
       bindFields(el);
     },
     total(el) {
@@ -168,6 +178,8 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
     if (!el) { el = document.createElement('span'); el.className = 'err'; el.id = inp.id + '-err'; box.appendChild(el); inp.setAttribute('aria-describedby', el.id); }
     el.textContent = msg;
   }
+  const slotText = (s) => `${GS.md(s.starts_at)} ${GS.time(s.starts_at)}–${GS.time(s.ends_at)}`;
+  const cashSlot = () => (st.pay === 'cash' && st.cashSession && cat && cat.cash_sessions ? cat.cash_sessions.find((s) => s.id === st.cashSession) : null);
   const phoneOk = (x) => /^09\d{8}$/.test(x.replace(/[\s-]/g, ''));
   function validate(groups) {
     const want = (k) => !groups || groups.includes(k);
@@ -176,8 +188,8 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
     if (want('members') && st.delivery !== 'ship' && memberOn()) st.members.forEach((it, i) => {
       const a = $('#m-sid-' + i), b = $('#m-name-' + i); if (!a) return;
       const sid = a.value.trim(), nm = b.value.trim();
-      if (sid && !nm) { err(b, '填了學號，也要填會員姓名'); first = first || b; } else err(b, null);
-      if (nm && !sid) { err(a, '填了姓名，也要填會員學號'); first = first || a; } else if (sid && !/^[0-9A-Za-z]{7,12}$/.test(sid)) { err(a, '學號是英文和數字，7～12 碼'); first = first || a; } else err(a, null);
+      if (sid && !nm) { err(b, '填了學號，也要填姓名'); first = first || b; } else err(b, null);
+      if (nm && !sid) { err(a, '填了姓名，也要填學號'); first = first || a; } else if (sid && !/^[0-9A-Za-z]{7,12}$/.test(sid)) { err(a, '學號是英文和數字，7～12 碼'); first = first || a; } else err(a, null);
     });
     if (want('delivery') && st.delivery === 'ship') {
       chk('r-name', () => true, ['請填收件人真實姓名', '']);
@@ -194,6 +206,10 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
       if (em && em.value.trim()) { const c = GS.emailCheck(em.value); if (c.block) { if (em._emailRun) em._emailRun(); em.setAttribute('aria-invalid', 'true'); if (!first) first = em; } }
     }
     if (want('pay') && st.pay === 'transfer') chk('b-last5', (x) => /^\d{5}$/.test(x), ['請填轉出帳號末五碼', '末五碼是 5 個數字']);
+    if (want('pay') && st.pay === 'cash' && cat && cat.cash_sessions && cat.cash_sessions.length) {
+      const r = $('input[name=cash-slot]');
+      if (r) { const m = cashSlot() ? null : '請選一個你會來付現金的時段'; err(r, m); if (m && !first) first = r; }
+    }
     return first;
   }
 
@@ -202,6 +218,7 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
     return {
       buyer_name: fv('b-name'), phone: fv('b-phone'), email: fv('b-email'),
       delivery: st.delivery, payment_method: st.pay, payer_last5: st.pay === 'transfer' ? fv('b-last5') : null,
+      cash_session: cashSlot() ? cashSlot().id : null,
       items: Array.from({ length: st.qty }, (_, i) => {
         const m = !ship && memberOn() ? memberList()[i] : null;
         return m ? { member_sid: m.sid.trim(), member_name: m.name.trim() } : {};
@@ -211,14 +228,14 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
   }
 
   // ---------- 草稿：填到一半的資料只存在這台裝置 24 小時，不經過伺服器 ----------
-  function save() { try { localStorage.setItem(DRAFT, JSON.stringify({ t: Date.now(), qty: st.qty, members: st.members, delivery: st.delivery, pay: st.pay, f: st.f })); } catch (x) { /* 無痕模式 */ } }
+  function save() { try { localStorage.setItem(DRAFT, JSON.stringify({ t: Date.now(), qty: st.qty, members: st.members, delivery: st.delivery, pay: st.pay, cashSession: st.cashSession || null, f: st.f })); } catch (x) { /* 無痕模式 */ } }
   function restore() {
     try {
       const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
       if (!d || Date.now() - d.t > 86400000) { localStorage.removeItem(DRAFT); return; }
       if (d.qty > 0) st.qty = Math.floor(d.qty);
       if (Array.isArray(d.members) && d.members.length) st.members = d.members.map((m) => ({ sid: String(m.sid || ''), name: String(m.name || '') }));
-      st.delivery = d.delivery === 'ship' ? 'ship' : 'pickup'; st.pay = d.pay === 'cash' ? 'cash' : 'transfer'; st.f = d.f || {};
+      st.delivery = d.delivery === 'ship' ? 'ship' : 'pickup'; st.pay = d.pay === 'cash' ? 'cash' : 'transfer'; st.cashSession = typeof d.cashSession === 'string' ? d.cashSession : null; st.f = d.f || {};
     } catch (x) { /* 草稿壞掉就略過 */ }
   }
 
@@ -230,7 +247,7 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
   }
   function captchaReset() { try { if (window.turnstile) window.turnstile.reset(); } catch (x) { /* 沒有載入 */ } }
 
-  // ---------- 看訂單摘要時的會員比對 ----------
+  // ---------- 看訂單摘要時的會費名單比對 ----------
   async function precheck() {
     const filled = memberOn() && st.delivery !== 'ship' ? memberList().length : 0;
     if (!filled) { st.pc = null; st.pcKey = ''; return null; }
@@ -244,14 +261,14 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
   function memberResultHtml() {
     if (!pcValid()) return '';
     const pc = st.pc, list = memberList(), gp = GS.money(g('price_general', 390));
-    if (pc.unverified) return `<p class="pc-note">人機驗證沒有通過，這次沒有比對會員，填的 ${list.length} 位都先以一般價 ${gp} 計算。可以關掉摘要重新整理再試；確定是會員的話，送出後私訊學生會，我們人工確認後幫你改。</p>`;
+    if (pc.unverified) return `<p class="pc-note">人機驗證沒有通過，這次沒有比對會費名單，填的 ${list.length} 位都先以${GS.pn('general')} ${gp} 計算。可以關掉摘要重新整理再試；確定有繳會費的話，送出後私訊學生會，我們人工確認後幫你改。</p>`;
     const rows = pc.items.filter((it) => it.state !== 'none');
-    if (!pc.reveal) return `<p class="pc-note">你填的 ${pc.members} 位會員裡，<b>${pc.matched} 位</b>符合會員價。${pc.limited ? '有幾位因為這個網路比對太多次，這次沒有比對，先以一般價計算。' : ''}</p>`;
+    if (!pc.reveal) return `<p class="pc-note">你填的 ${pc.members} 位繳會費同學裡，<b>${pc.matched} 位</b>符合會費優惠價。${pc.limited ? '有幾位因為這個網路比對太多次，這次沒有比對，先以' + GS.pn('general') + '計算。' : ''}</p>`;
     return `<ul class="pc-list">${rows.map((it) => {
       const m = list[it.seq - 1]; const who = m ? `${e(m.name.trim())}（學號末四碼 ${e(m.sid.trim().slice(-4).toUpperCase())}）` : `第 ${it.seq} 條`;
-      const t = it.state === 'match' ? '<b class="ok">會員價 ✓</b>' : it.state === 'limited' ? `這個網路比對太多次，先以一般價 ${gp} 計算` : `比對不到，以一般價 ${gp} 計算`;
+      const t = it.state === 'match' ? '<b class="ok">會費優惠價 ✓</b>' : it.state === 'limited' ? `這個網路比對太多次，先以${GS.pn('general')} ${gp} 計算` : `比對不到，以${GS.pn('general')} ${gp} 計算`;
       return `<li><span>${who}</span><span>${t}</span></li>`;
-    }).join('')}</ul>${pc.limited ? '<p class="small muted">同一個網路一小時內能比對的人數有限制，可以晚一點再試，或改用手機網路。</p>' : ''}${rows.some((it) => it.state === 'nomatch') ? '<p class="small muted">比對不到可能是學號或姓名打錯，可以關掉摘要改好再看一次；確定是會員的話，送出後私訊學生會，我們人工確認。</p>' : ''}`;
+    }).join('')}</ul>${pc.limited ? '<p class="small muted">同一個網路一小時內能比對的人數有限制，可以晚一點再試，或改用手機網路。</p>' : ''}${rows.some((it) => it.state === 'nomatch') ? '<p class="small muted">比對不到可能是學號或姓名打錯，可以關掉摘要改好再看一次；確定有繳會費的話，送出後私訊學生會，我們人工確認。</p>' : ''}`;
   }
 
   // ---------- 確認：摘要＋四項勾選＋送出 ----------
@@ -261,11 +278,11 @@ ${g('cash_enabled', true) === false ? '' : `<label class="tile"><input type="rad
     const pickupT = GS.Info ? GS.Info.pickupText(cat) : '';
     const edit = (step, label) => (opts && opts.edit ? ` <button type="button" class="linkbtn small" data-edit="${step}">改${label}</button>` : '');
     return `<dl class="sum">
-<dt>數量</dt><dd>${p.items.length} 條${x.nMem ? `（會員價 ${x.nMem} 條）` : ''}${edit('qty', '數量')}</dd>
-${pcValid() ? `<dt>會員比對</dt><dd>${memberResultHtml()}</dd>` : ''}
+<dt>數量</dt><dd>${p.items.length} 條${x.nMem ? `（會費優惠價 ${x.nMem} 條）` : ''}${edit('qty', '數量')}</dd>
+${pcValid() ? `<dt>會費名單比對</dt><dd>${memberResultHtml()}</dd>` : ''}
 <dt>預估金額</dt><dd><b class="num" style="font-size:20px">${GS.money(x.total)}</b>　<span class="small muted">${e(x.text)}</span></dd>
-<dt>怎麼拿</dt><dd>${p.delivery === 'ship' ? `7-11 寄送：${e(p.shipment.store_name)}（${e(p.shipment.store_id)}），收件人 ${e(p.shipment.recipient_name)}` : `到學生會辦公室領，${e(pickupT)}${x.nMem ? '。會員價那幾條要本人來領或帶他的學生證' : ''}`}${edit('delivery', '領取方式')}</dd>
-<dt>付款</dt><dd>${p.payment_method === 'transfer' ? `轉帳，送出後 ${g('transfer_hold_days', 3)} 天內（末五碼 ${e(p.payer_last5)}）` : '到辦公室付現金，預購截止前付清'}${edit('pay', '付款')}</dd>
+<dt>怎麼拿</dt><dd>${p.delivery === 'ship' ? `7-11 寄送：${e(p.shipment.store_name)}（${e(p.shipment.store_id)}），收件人 ${e(p.shipment.recipient_name)}` : `到學生會辦公室領，${e(pickupT)}`}${edit('delivery', '領取方式')}</dd>
+<dt>付款</dt><dd>${p.payment_method === 'transfer' ? `轉帳，送出後 ${g('transfer_hold_days', 3)} 天內（末五碼 ${e(p.payer_last5)}）` : cashSlot() ? `到${e(cashSlot().place)}付現金，<b>${e(slotText(cashSlot()))}</b>` : '到辦公室付現金，預購截止前付清'}${edit('pay', '付款')}</dd>
 <dt>訂購人</dt><dd>${e(p.buyer_name)}・${e(p.phone)}${edit('contact', '聯絡資料')}</dd>
 <dt>Email</dt><dd><b class="sum-mail">${e(p.email)}</b><br><span class="small muted">確認信和到貨通知寄到這裡，請再看一次有沒有打錯。</span></dd>
 <dt>截止</dt><dd>${cat && cat.preorder_close_at ? GS.dt(cat.preorder_close_at) : T(null)}</dd></dl>

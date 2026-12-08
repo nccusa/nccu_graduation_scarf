@@ -42,24 +42,41 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   }
 
   // ---------- 訂單 ----------
-  const STAGES = [['下單', ['pending', 'reported']], ['付款確認', ['paid']], ['製作中', []], ['領取或寄出', ['picked_up', 'shipped', 'returned']]];
-  function stageIndex(o) {
-    if (['picked_up', 'shipped', 'returned'].includes(o.status)) return 3;
-    if (o.status === 'paid') return cat && cat.preorder_close_at && new Date() > new Date(cat.preorder_close_at) ? 2 : 1;
-    return 0;
+  // v4：像購物網站的訂單進度（確認訂單 → 已付款 → 製作中 → 待取貨），每一步寫時間。製作中、到貨由後台「開賣設定」標記
+  const CHECK = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function track(o) {
+    const ship = o.delivery === 'ship', paid = !['pending', 'reported'].includes(o.status);
+    const end = ['picked_up', 'shipped', 'returned'].includes(o.status);
+    const t = (d) => (d ? `${GS.md(d).replace(/（.）/, '')} ${GS.time(d)}` : '');
+    const st = [
+      { n: '確認訂單', at: o.created_at, done: true },
+      { n: '已付款', at: o.paid_at, done: paid, sub: paid ? '' : o.status === 'reported' ? '核對中' : '待付款' },
+      { n: '製作中', at: o.producing_at, done: paid && !!o.arrived_at, now: paid && !!o.producing_at && !o.arrived_at },
+      { n: end ? (ship ? '已寄出' : '已領取') : (ship ? '待寄出' : '待取貨'), at: end ? (ship ? o.shipped_at : o.picked_up_at) : o.arrived_at, done: end, now: paid && !!o.arrived_at && !end },
+    ];
+    if (!paid) st[1].now = true;
+    let cur = 0; st.forEach((x, i) => { if (x.done || x.now) cur = i; });
+    const close = cat && cat.preorder_close_at ? GS.dt(cat.preorder_close_at) : '預購截止';
+    const msg = !paid ? (o.status === 'reported' ? `已收到你的轉帳回報，我們會在 ${cat ? cat.confirm_workdays : 3} 個工作天內確認。`
+        : o.payment_method === 'cash' ? '請在你選的時段到學生會辦公室付現金，付款後這裡會更新。' : `請在 ${GS.dt(o.payment_deadline)} 前轉帳，付款確認後這裡會更新。`)
+      : end ? (ship ? `已經寄出${o.shipment && o.shipment.tracking_code ? `，寄件編號 ${e(o.shipment.tracking_code)}` : ''}。` : '已經領取，謝謝你的支持！')
+      : o.arrived_at ? (ship ? '領巾到貨了，寄送的訂單依序寄出中。' : `領巾到貨了！${GS.Info ? e(GS.Info.pickupText(cat)) + '，' : ''}帶下面的領取碼到學生會辦公室領取。`)
+      : o.producing_at ? '學生會已經向廠商下單，領巾製作中，到貨會寄信通知你。'
+      : `已收到款項。預購截止（${e(close)}）時滿 ${cat ? cat.threshold : 300} 條，就向廠商下單製作。`;
+    return `<div class="track-wrap"><ol class="track" aria-label="訂單進度" style="--f:${(cur / 3).toFixed(3)}">${st.map((x) => `<li class="${x.done ? 'done' : x.now ? 'now' : ''}"${x.now ? ' aria-current="step"' : ''}><span class="dot">${x.done ? CHECK : ''}</span><span class="n">${x.n}</span><span class="at">${x.done && x.at ? t(x.at) : x.sub || ''}</span></li>`).join('')}</ol>
+<p class="track-msg">${msg}</p></div>`;
   }
   function memberWhy(it) {
-    return ({ matched: '會員價（領取時要本人來領，或帶這位會員的學生證）', used: '這個會員學號的額度已經被別筆訂單用掉（可能是看摘要和送出之間被用掉），以一般價計算。如果是本人，可以帶學生證到辦公室請財務把額度轉回來',
-      not_found: '會員資料比對不到，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用會員價', manual: '會員價（學生會人工確認）',
-      unverified: '送出時人機驗證沒有通過，這次沒有比對會員，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改',
-      limited: '同一個網路一小時內比對太多次，這一位沒有比對，以一般價計算。確定是會員的話請私訊學生會，我們人工確認後幫你改',
-      transferred: '這個會員額度已經轉給會員本人的訂單，這一條改以一般價計算，差額在領取時補', none: '' })[it.member_check] || '';
+    return ({ matched: '會費優惠價', used: '這個學號的會費優惠額度已經被別筆訂單用掉（可能是看摘要和送出之間被用掉），以' + GS.pn('general') + '計算。如果是本人，可以帶學生證到辦公室請財務把額度轉回來',
+      not_found: '會費名單比對不到，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用會費優惠價', manual: '會費優惠價（學生會人工確認）',
+      unverified: '送出時人機驗證沒有通過，這次沒有比對會費名單，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改',
+      limited: '同一個網路一小時內比對太多次，這一位沒有比對，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改',
+      transferred: '這個會費優惠額度已經轉給繳會費同學本人的訂單，這一條改以' + GS.pn('general') + '計算，差額在領取時補', none: '' })[it.member_check] || '';
   }
 
   function render(o) {
     const kn = $('#keynote'); if (kn) kn.hidden = false;
     const pending = ['pending', 'reported'].includes(o.status);
-    const si = stageIndex(o);
     const hold = cat ? cat.transfer_hold_days : 3;
     let html = `
 <section class="ohead">
@@ -68,7 +85,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   <h1 class="ono num">${e(o.order_no)}</h1>
   <p class="st"><span class="pill ${e(o.status)}">${e(o.status_label)}</span>${o.is_test ? ' <span class="muted small">測試訂單</span>' : ''}</p>
   ${['cancelled', 'refunded'].includes(o.status) ? `<p class="muted">${o.status === 'cancelled' ? `已在 ${GS.dt(o.cancelled_at)} 取消：${e(o.cancel_reason || '')}` : '已退款'}</p>` :
-  `<ol class="prog4" aria-label="訂單進度">${STAGES.map(([n], i) => `<li class="${i < si ? 'done' : i === si ? 'now' : ''}"${i === si ? ' aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`}
+  track(o)}
 </section>`;
 
     // 付款（轉帳）
@@ -102,14 +119,24 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   </details>
 </section>`;
     }
-    // 付款（現金）
+    // 付款（現金）：v4 同學選的時段，付款前可以改
     if (pending && o.payment_method === 'cash') {
+      const sel = o.cash_session, opts = o.cash_sessions || [];
+      const slot = (s) => `${GS.md(s.starts_at)} ${GS.time(s.starts_at)}–${GS.time(s.ends_at)}`;
+      const okSel = sel && sel.active;
       html += `
 <section class="card" aria-labelledby="h-cash">
   <h2 class="h3" id="h-cash">付款：到辦公室付現金</h2>
   <p class="amount num">${GS.money(o.balance)}</p>
-  <p>請在預購截止（${GS.dt(o.payment_deadline)}）前，到下面的繳費時段付款，報訂單編號 <strong class="num">${e(o.order_no)}</strong>。</p>
-  ${o.cash_sessions && o.cash_sessions.length ? `<ul class="items">${o.cash_sessions.map((s) => `<li><span>${GS.md(s.starts_at)} ${GS.time(s.starts_at)}–${GS.time(s.ends_at)}</span><span>${e(s.place)}</span></li>`).join('')}</ul>` : '<p class="note">繳費時段待公布，公布後會寫在這裡和學生會 IG。</p>'}
+  ${okSel ? `<p>請在 <strong>${e(slot(sel))}</strong> 到${e(sel.place)}付款，報訂單編號 <strong class="num">${e(o.order_no)}</strong>。預購截止（${GS.dt(o.payment_deadline)}）前沒付款，訂單會取消。</p>`
+    : sel ? `<p class="note"><b>你選的時段（${e(slot(sel))}）已經取消或結束了。</b>請在下面重新選一個時段。</p>`
+    : opts.length ? `<p>請選一個你會來付款的時段，報訂單編號 <strong class="num">${e(o.order_no)}</strong>。預購截止（${GS.dt(o.payment_deadline)}）前沒付款，訂單會取消。</p>` : ''}
+  ${opts.length && o.can_change_cash_session ? `<form id="cs-form" class="no-print" novalidate style="margin-top:14px">
+    <div class="field"><label for="cs-slot">${okSel ? '要改時段的話' : '選時段'}</label><select class="input" id="cs-slot">${okSel ? '' : '<option value="">請選擇</option>'}${opts.map((s) => `<option value="${e(s.id)}"${okSel && sel.id === s.id ? ' selected' : ''}>${e(slot(s))}・${e(s.place)}</option>`).join('')}</select></div>
+    <p class="err" id="cs-err" role="alert" hidden></p>
+    <button class="btn btn-ghost" type="submit">${okSel ? '改成這個時段' : '選這個時段'}</button>
+  </form>` : ''}
+  ${opts.length ? '' : '<p class="note">繳費時段待公布，公布後會寫在這裡和學生會 IG。</p>'}
 </section>`;
     }
     // 領取碼
@@ -120,7 +147,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   <div class="pickup-code">
     <div class="qrbox">${GS.qrSvg(o.pickup_code)}</div>
     <p class="no num">${e(o.pickup_code)}</p>
-    <p class="small muted">這是領取碼，不是付款碼。${e(GS.Info ? GS.Info.pickupText(cat) : '時間確定後公布')}到學生會辦公室出示這個畫面領取${o.items.some((i) => i.is_member_price) ? '。會員價的那幾條要會員本人來領，或帶那位會員的學生證；做不到的話現場補差額。同一筆訂單的會員可以各自來領自己那一條' : ''}。可以截圖存起來。</p>
+    <p class="small muted">這是領取碼，不是付款碼。${e(GS.Info ? GS.Info.pickupText(cat) : '時間確定後公布')}到學生會辦公室出示這個畫面領取。可以截圖存起來。</p>
   </div>
 </section>`;
     } else if (o.status === 'paid' && o.delivery === 'ship') {
@@ -156,8 +183,8 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   <details class="acc"><summary><span class="q">${o.can_change_delivery ? '改領取方式或寄送資料' : '改寄送門市或收件人'}</span><span class="s">預購截止前都可以改，運費多退少補</span></summary><div class="body">
   <form id="chg" novalidate>
     ${o.can_change_delivery ? `<fieldset class="tiles"><legend class="vh">領取方式</legend>
-      <label class="tile"><input type="radio" name="dv" value="pickup" ${!ship ? 'checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">有填會員資料的，會重新比對會員價</span></label>
-      <label class="tile"><input type="radio" name="dv" value="ship" ${ship ? 'checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(cat ? cat.shipping_fee : 65)}</span><span class="d">寄送訂單一律一般價</span></label>
+      <label class="tile"><input type="radio" name="dv" value="pickup" ${!ship ? 'checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">有填繳會費同學資料的，會重新比對會費優惠價</span></label>
+      <label class="tile"><input type="radio" name="dv" value="ship" ${ship ? 'checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(cat ? cat.shipping_fee : 75)}</span><span class="d">寄送訂單一律${GS.pn('general')}</span></label>
     </fieldset>` : '<input type="hidden" name="dv" value="ship">'}
     <div id="chg-ship" ${ship ? '' : 'hidden'} style="margin-top:16px">
       <div class="field"><label for="c-rn">收件人真實姓名</label><input class="input" type="text" id="c-rn" maxlength="30" value="${e(sh.recipient_name || '')}" autocomplete="shipping name"></div>
@@ -172,7 +199,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     }
     // 取消
     if (o.can_cancel) {
-      html += `<section class="sec no-print"><button type="button" class="linkbtn" id="cancel">取消這筆訂單</button><span class="small muted">　付款前可以自己取消，會員價的額度會釋出。</span></section>`;
+      html += `<section class="sec no-print"><button type="button" class="linkbtn" id="cancel">取消這筆訂單</button><span class="small muted">　付款前可以自己取消，會費優惠價的額度會釋出。</span></section>`;
     }
     if (o.is_test && pending && GS.api.isTest) {
       html += `<section class="sec no-print"><button type="button" class="btn btn-ghost" id="testpay">模擬付款（測試用）</button></section>`;
@@ -193,6 +220,13 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   function bind(o) {
     const token = o.lookup_token;
     $$('.copy').forEach((b) => b.addEventListener('click', () => GS.copy(b.dataset.copy, b)));
+    const csf = $('#cs-form');
+    if (csf) csf.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const v = $('#cs-slot').value, er = $('#cs-err');
+      if (!v) { er.textContent = '請選一個時段'; er.hidden = false; return; }
+      try { render(await GS.api.updateCashSession(token, v)); } catch (err) { er.textContent = err.message; er.hidden = false; }
+    });
     const rp = $('#rp');
     if (rp) rp.addEventListener('submit', async (ev) => {
       ev.preventDefault();

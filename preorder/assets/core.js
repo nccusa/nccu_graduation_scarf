@@ -1,7 +1,7 @@
 // 下單的核心：數量、會費優惠價、領取方式、聯絡、付款、確認和送出。
 // 三個版本都用這一份，只是把各區塊（data-block）放在不同位置：
 // qty 數量、members 會費優惠價、delivery 領取方式、contact 聯絡、pay 付款、total 金額、confirm 確認。
-// 數量不設上限（後台可以另外設；伺服器另有每筆 200 條的保險上限）。會費優惠價：每個會員學號 1 條、只限到辦公室領。
+// 數量不設上限（後台可以另外設；伺服器另有每筆 200 條的保險上限）。會費優惠價：每位繳會費同學 1 條（12/8 22:10 會長：7-11 寄送也可以用，不限到辦公室領）。
 // v3（12/8）：會費名單比對在「看訂單摘要」時由伺服器做（要過人機驗證），預估金額照比對結果算，不先假設會員都是 340。
 (function () {
   const C = window.GS_CONFIG, GS = window.GS, $ = GS.$, $$ = GS.$$, e = GS.esc;
@@ -36,12 +36,12 @@
     });
   }
   // 伺服器比對結果只對「同一份訂單內容」有效；改了數量、會員或領取方式就要重新比對
-  const pcKeyNow = () => JSON.stringify([st.qty, st.delivery, memberOn() && st.delivery !== 'ship' ? memberList().map((m) => [m.sid.trim().toUpperCase(), m.name.trim()]) : []]);
+  const pcKeyNow = () => JSON.stringify([st.qty, st.delivery, memberOn() ? memberList().map((m) => [m.sid.trim().toUpperCase(), m.name.trim()]) : []]);
   const pcValid = () => st.pc && st.pcKey === pcKeyNow();
   function estimate() {
     const gp = g('price_general', 390), mp = g('price_member', 340), fee = g('shipping_fee', 75);
     const ship = st.delivery === 'ship';
-    const filled = memberOn() && !ship ? Math.min(memberList().length, st.qty) : 0;
+    const filled = memberOn() ? Math.min(memberList().length, st.qty) : 0;
     // 12/8 會長選「手機下方常駐金額列」：還沒比對時，先假設填的會員都符合（預估），看訂單摘要時才真的比對
     const pending = filled > 0 && !pcValid();
     const nMem = pcValid() ? st.pc.matched : filled;
@@ -70,17 +70,10 @@
     members(el) {
       const mp = GS.money(g('price_member', 340)), gp = GS.money(g('price_general', 390));
       if (!memberOn()) { el.innerHTML = `<p class="small muted">這次不提供會費優惠價，每條 ${gp}。</p>`; return; }
-      if (st.delivery === 'ship') {
-        const k = memberList().length;
-        el.innerHTML = `<div class="mem mem-off"><p><b>會費優惠價只限到學生會辦公室領取。</b>你選了 7-11 寄送，${st.qty} 條都是${GS.pn('general')} ${gp}${k ? `（你填的 ${k} 位繳會費同學也一樣）` : ''}。</p>${g('pickup_enabled', true) === false ? '' : '<button type="button" class="linkbtn" data-to-pickup>改成到辦公室領，用會費優惠價</button>'}</div>`;
-        const b = el.querySelector('[data-to-pickup]');
-        if (b) b.addEventListener('click', () => { st.delivery = 'pickup'; GS.Order.render(); changed(true); });
-        return;
-      }
       const room = Math.min(st.qty, 50);
       while (st.members.length > Math.max(1, room)) st.members.pop();
       const info = GS.Info && GS.Info.memberInfo();
-      el.innerHTML = `<div class="mem"><p class="mem-h"><b>會費優惠價 ${mp}</b>　有繳會費的同學每人 1 條，只限到辦公室領。</p>
+      el.innerHTML = `<div class="mem"><p class="mem-h"><b>會費優惠價 ${mp}</b>　有繳會費的同學每人 1 條，到辦公室領或寄送都可以。</p>
 <ul class="mem-rules small"><li>怎麼算有繳會費：${info ? e(info) : GS.pending(null, '哪一學期、在哪裡繳的會費，待公布')}</li><li>有繳會費才填，學號和姓名都要填。看摘要時會比對會費名單，對得上就是會費優惠價，對不到算${GS.pn('general')}。</li></ul>
 ${st.members.map((m, i) => `<div class="row2 mem-row"><div class="field"><label for="m-sid-${i}">${i ? `第 ${i + 1} 位繳會費同學的學號` : '繳會費同學的學號'}</label><input class="input" id="m-sid-${i}" data-i="${i}" data-k="sid" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${e(m.sid)}"></div>
 <div class="field"><label for="m-name-${i}">繳會費同學的姓名</label><input class="input" id="m-name-${i}" data-i="${i}" data-k="name" maxlength="20" autocomplete="off" value="${e(m.name)}">${i ? `<button type="button" class="linkbtn small mem-del" data-del="${i}">拿掉這位</button>` : ''}</div></div>`).join('')}
@@ -95,10 +88,9 @@ ${st.members.length < room ? `<button type="button" class="linkbtn small" data-a
     },
     delivery(el) {
       const fee = g('shipping_fee', 75), ct = C.content || {};
-      const pk = ct.pickup_info || `${GS.Info ? GS.Info.pickupText(cat) : ''}，帶領取碼來拿。${memberOn() ? '會費優惠價只限這個方式。' : ''}`;
+      const pk = ct.pickup_info || `${GS.Info ? GS.Info.pickupText(cat) : ''}，帶領取碼來拿。`;
       const sp = ct.ship_info || (GS.Info ? GS.Info.shipText(cat) : '貨到後依序寄出') + '。';
-      const lose = memberOn() && st.delivery !== 'ship' ? memberList().length : 0;
-      const spNote = memberOn() ? (lose ? `選這個，你填的 ${lose} 位繳會費同學不能用會費優惠價，每條多 ${GS.money(g('price_general', 390) - g('price_member', 340))}。` : '不適用會費優惠價。') : '';
+      const spNote = '';  // v6：寄送也可以用會費優惠價，不用再提醒
       el.innerHTML = `<fieldset class="tiles"><legend class="vh">怎麼拿到領巾</legend>
 ${g('pickup_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="delivery" value="pickup"${st.delivery === 'pickup' ? ' checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">${e(pk)}</span></label>`}
 ${g('ship_enabled', true) === false ? '' : `<label class="tile"><input type="radio" name="delivery" value="ship"${st.delivery === 'ship' ? ' checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(fee)}</span><span class="d">${e(sp)}${spNote ? `<b class="d-warn">${e(spNote)}</b>` : ''}</span></label>`}</fieldset>
@@ -207,7 +199,7 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
     const want = (k) => !groups || groups.includes(k);
     let first = null;
     const chk = (id, ok, msg) => { const inp = $('#' + id); if (!inp) return; const x = inp.value.trim(); const m = !x ? msg[0] : (ok(x) ? null : msg[1]); err(inp, m); if (m && !first) first = inp; };
-    if (want('members') && st.delivery !== 'ship' && memberOn()) st.members.forEach((it, i) => {
+    if (want('members') && memberOn()) st.members.forEach((it, i) => {
       const a = $('#m-sid-' + i), b = $('#m-name-' + i); if (!a) return;
       const sid = a.value.trim(), nm = b.value.trim();
       if (sid && !nm) { err(b, '填了學號，也要填姓名'); first = first || b; } else err(b, null);
@@ -244,7 +236,7 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
       cash_session: cashSlot() ? cashSlot().id : null,
       buyer_sid: sidOn() && !ship ? (fv('b-sid') || null) : null,
       items: Array.from({ length: st.qty }, (_, i) => {
-        const m = !ship && memberOn() ? memberList()[i] : null;
+        const m = memberOn() ? memberList()[i] : null;
         return m ? { member_sid: m.sid.trim(), member_name: m.name.trim() } : {};
       }),
       shipment: ship ? { recipient_name: fv('r-name'), recipient_phone: fv('r-phone'), store_id: fv('r-store'), store_name: fv('r-store-name') } : null,
@@ -273,7 +265,7 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
 
   // ---------- 看訂單摘要時的會費名單比對 ----------
   async function precheck() {
-    const filled = memberOn() && st.delivery !== 'ship' ? memberList().length : 0;
+    const filled = memberOn() ? memberList().length : 0;
     if (!filled) { st.pc = null; st.pcKey = ''; return null; }
     if (pcValid()) return st.pc;
     const key = pcKeyNow();

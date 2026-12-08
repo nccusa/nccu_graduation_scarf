@@ -8,6 +8,14 @@
 <title>政大美式畢業領巾預購｜政大學生會</title>
 <meta name="description" content="政大學生會的美式畢業領巾預購，品牌藍底、白色刺繡。">
 <link rel="icon" href="assets/sa-mark.svg">
+<!-- 12/8 會長：前台也要可以加到手機主畫面（web app） -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="畢業領巾">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/app-apple-180.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="國立政治大學學生會">
 <meta property="og:title" content="政大美式畢業領巾開放預購｜政大學生會">
@@ -18,13 +26,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="品牌藍底、白色刺繡的政大美式畢業領巾，掛在攝影棚裡的假人台上（示意圖）">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="assets/fonts/sans-400.woff2?v=21" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/sans-900.woff2?v=21" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/grot-800.woff2?v=21" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-400.woff2?v=22" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-900.woff2?v=22" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/grot-800.woff2?v=22" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/intro/hd/f00.webp?v=48g" as="image" media="(min-aspect-ratio: 5/4)">
 <link rel="preload" href="assets/intro/m/hd/f00.webp?v=48g" as="image" media="(max-aspect-ratio: 5/4)">
-<link rel="stylesheet" href="assets/base.css?v=20261208w">
-<link rel="stylesheet" href="assets/a.css?v=20261208w">
+<link rel="stylesheet" href="assets/base.css?v=20261208y">
+<link rel="stylesheet" href="assets/a.css?v=20261208y">
 </head>
 <body>
 <a class="skip" href="#order">跳到預購表單</a>
@@ -46,12 +54,12 @@
           <p class="m-cap"><img src="assets/sa-mark.svg" alt="" width="22" height="22"><span id="m-cap-t">國立政治大學學生會・預購到 <span id="h-close-m">12/28 23:59</span></span></p>
           <h1 class="h1"><span data-c="title">政大美式畢業領巾</span><br>開放預購</h1>
           <p class="lede" id="h-lede"></p>
-          <p class="m-price"><span class="member-only">會費優惠價 <b id="mp-mem">$340</b><span class="mp-n">（每人 1 條、辦公室領）</span>　</span><span class="mp-g"><span data-pn="general">優惠價</span> <b id="mp-gen">$390</b></span></p>
+          <p class="m-price"><span class="member-only">會費優惠價 <b id="mp-mem">$340</b><span class="mp-n">（每人 1 條）</span>　</span><span class="mp-g"><span data-pn="general">優惠價</span> <b id="mp-gen">$390</b></span></p>
           <div class="h-prog" id="h-prog" hidden></div>
           <div class="hcta"><a class="btn btn-primary" href="#order" id="cta">預購領巾<span class="arr" aria-hidden="true">→</span></a><a class="btn btn-ghost" href="order.html">查訂單</a></div>
         </div>
         <dl class="meta">
-          <div class="member-only"><dt>會費優惠價・限辦公室領</dt><dd><span id="m-mem">$340</span><small>每人 1 條</small></dd></div>
+          <div class="member-only"><dt>會費優惠價</dt><dd><span id="m-mem">$340</span><small>每人 1 條</small></dd></div>
           <div><dt data-pn="general">優惠價</dt><dd id="m-gen">$390</dd></div>
           <div><dt>辦公室領取</dt><dd id="m-pick">2/15 起</dd></div>
           <div><dt>7-11 寄送</dt><dd id="m-ship">+$75<small>每筆</small></dd></div>
@@ -69,8 +77,8 @@
         <figure class="fig gal-main" id="gmain"><img id="gimg" data-img="still" src="assets/img/still.webp" width="1100" height="1100" alt="品牌藍底的政大美式畢業領巾示意圖，左邊白色英文圓形校徽，右邊白色直式書法校名"><figcaption id="gcap">示意圖</figcaption></figure>
         <div class="thumbs" role="tablist" aria-label="領巾圖片">
           <button type="button" role="tab" aria-selected="true" data-img-src="still" data-src="assets/img/still.webp" data-cap="示意圖" data-alt="品牌藍底的政大美式畢業領巾示意圖"><img data-img="still" src="assets/img/still-640.webp" alt="正面" width="76" height="76"></button>
-          <button type="button" role="tab" aria-selected="false" data-img-src="emblem" data-src="assets/img/close-emblem.webp" data-cap="左側：英文圓形校徽（示意）" data-alt="左側英文圓形校徽近看"><img data-img="emblem" src="assets/img/close-emblem.webp" alt="左側校徽" width="76" height="76" loading="lazy"></button>
-          <button type="button" role="tab" aria-selected="false" data-img-src="name" data-src="assets/img/close-name.webp" data-cap="右側：直式書法校名（示意）" data-alt="右側書法校名近看"><img data-img="name" src="assets/img/close-name.webp" alt="右側校名" width="76" height="76" loading="lazy"></button>
+          <button type="button" role="tab" aria-selected="false" data-img-src="emblem" data-src="assets/img/close-emblem.webp?v=48h" data-cap="左側：英文圓形校徽（示意）" data-alt="左側英文圓形校徽近看"><img data-img="emblem" src="assets/img/close-emblem-sm.webp?v=48h" alt="左側校徽" width="76" height="76" loading="lazy"></button>
+          <button type="button" role="tab" aria-selected="false" data-img-src="name" data-src="assets/img/close-name.webp?v=48h" data-cap="右側：直式書法校名（示意）" data-alt="右側書法校名近看"><img data-img="name" src="assets/img/close-name-sm.webp?v=48h" alt="右側校名" width="76" height="76" loading="lazy"></button>
           <button type="button" role="tab" aria-selected="false" data-img-src="studio" data-src="assets/img/studio.webp?v=48g" data-cap="3D 示意圖：披在假人台上" data-alt="品牌藍領巾披在假人台上的 3D 示意圖"><img data-img="studio" src="assets/img/studio-sm.webp?v=48f" alt="3D 示意" width="76" height="76" loading="lazy"></button>
         </div>
       </div>
@@ -80,7 +88,7 @@
         <div class="price2">
           <div class="mkt" id="pp-mkt" hidden><span class="lab">市價</span><b class="num" id="pp-mkt-v"></b><span class="note" id="pp-mkt-n"></span></div>
           <div><span class="lab" data-pn="general">優惠價</span><b class="num" id="pp-gen">$390</b><span class="note">7-11 寄送每筆加運費 <span id="pp-fee">$75</span></span></div>
-          <div class="member-only"><span class="lab" data-pn="memberRow">會費優惠價</span><b class="num" id="pp-mem">$340</b><span class="note">有繳會費的同學每人 1 條，只限到辦公室領</span></div>
+          <div class="member-only"><span class="lab" data-pn="memberRow">會費優惠價</span><b class="num" id="pp-mem">$340</b><span class="note">有繳會費的同學每人 1 條，填學號和姓名就好</span></div>
         </div>
         <div id="specs"></div>
         <a class="btn btn-primary" href="#order" id="cta2">填寫預購<span class="arr" aria-hidden="true">→</span></a>
@@ -131,12 +139,13 @@
   <div class="sheet-f"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" data-close>回去修改</button><button type="button" class="btn btn-primary" style="flex:1" id="send">送出訂單</button></div></div>
 </dialog>
 
-<script src="assets/config.js?v=20261208w"></script>
-<script src="assets/api.js?v=20261208w"></script>
-<script src="assets/common.js?v=20261208w"></script>
-<script src="assets/info.js?v=20261208w"></script>
-<script src="assets/core.js?v=20261208w"></script>
-<script src="assets/intro.js?v=20261208w"></script>
-<script src="assets/a.js?v=20261208w"></script>
+<script src="assets/config.js?v=20261208y"></script>
+<script src="assets/api.js?v=20261208y"></script>
+<script src="assets/common.js?v=20261208y"></script>
+<script src="assets/info.js?v=20261208y"></script>
+<script src="assets/core.js?v=20261208y"></script>
+<script src="assets/intro.js?v=20261208y"></script>
+<script src="assets/a.js?v=20261208y"></script>
+<script>GS.registerSW();</script>
 </body>
 </html>

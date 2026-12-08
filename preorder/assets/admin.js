@@ -13,7 +13,7 @@
     paid: ['picked_up', 'shipped', 'refunded', 'pending'], picked_up: ['paid', 'refunded'],
     shipped: ['returned', 'paid', 'refunded'], returned: ['shipped', 'picked_up', 'refunded'], cancelled: [], refunded: [],
   };
-  const MCHK = { none: '', matched: '會費優惠價', manual: '會費優惠價（人工）', not_found: '會費名單比對不到', used: '學號額度已用', ship: '寄送不適用會費優惠價', unverified: '沒過人機驗證，沒比對', limited: '比對次數超過上限，沒比對', transferred: '額度已轉給本人' };
+  const MCHK = { none: '', matched: '會費優惠價', manual: '會費優惠價（人工）', not_found: '會費名單比對不到', used: '學號額度已用', ship: '寄送不適用會費優惠價（12/8 以前）', unverified: '沒過人機驗證，沒比對', limited: '比對次數超過上限，沒比對', transferred: '額度已轉給本人' };
   const FLAG = { members5: '填 5 位以上繳會費同學', fail_half: '會費名單比對失敗超過一半', src_burst: '同一來源比對很多次', unpaid_report: '回報後查不到款項' };
   const METHOD = { memo: '對帳：備註有訂單編號', last5: '對帳：末五碼和金額', manual: '人工入帳', cash: '現金', test: '測試模擬付款', gift: '贈送' };
   const NAV = [
@@ -1034,7 +1034,7 @@ ${r.staff.map((x) => { const c = byId[x.user_id] || {}; return `<tr><td>${e(x.di
       if (!r.found) { box.innerHTML = `<p class="note-box">學號末四碼 ${e(r.sid4)} 不在會費名單上。確定有繳會費的話，可以在訂單明細用「改成會費優惠價」人工加註。</p>`; return; }
       box.innerHTML = `<dl class="kvs"><dt>學號</dt><dd>末四碼 ${e(r.sid4)}（${e(r.term)} 名單）</dd><dt>額度</dt><dd>${r.used ? `已被 <a class="mono" href="#orders/${e(r.order_no)}">${e(r.order_no)}</a> 用掉（${e(r.buyer_name)}・${e(r.order_status)}・${GS.dt(r.used_at)}）` : '還沒用過'}</dd></dl>
 <form id="qt-t" class="actrow" style="margin-top:12px">${inp('qt-to', '', 'placeholder="本人的訂單編號 GS-XXXXXX" maxlength="9" style="max-width:240px;text-transform:uppercase"')}<button class="btn-s">${r.used ? '把額度轉到這筆訂單' : '把額度用在這筆訂單'}</button></form>
-<p class="small muted" style="margin-top:6px">要轉入的訂單必須是到辦公室領取的；原訂單那一條會改成一般價，差額在原訂單領取時補收。本人還沒下單的話，先幫他建一筆訂單再轉。</p>`;
+<p class="small muted" style="margin-top:6px">原訂單那一條會改成一般價，差額在原訂單領取時補收。本人還沒下單的話，先幫他建一筆訂單再轉。</p>`;
       $('#qt-t').addEventListener('submit', async (e2) => {
         e2.preventDefault();
         const to = val('qt-to').trim().toUpperCase(); if (!/^GS-[2-9A-HJKMNP-Z]{6}$/.test(to)) { GS.say('訂單編號是 GS- 加 6 碼'); return; }

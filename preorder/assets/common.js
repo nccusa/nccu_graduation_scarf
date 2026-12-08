@@ -206,7 +206,7 @@
 <section class="terms-sec" id="t-price"><h3>價格和付款</h3>
 <ul>
 <li>${GS.pn('general')} ${gen}；7-11 寄送每筆加運費 ${fee}。${maxq ? `一筆最多 ${maxq} 條。` : ''}</li>
-${mem ? `<li>會費優惠價 ${GS.money(cat ? cat.price_member : 340)}：有繳會費的同學每人 1 條，學號和姓名要對得上會費名單，只限到辦公室領。</li>` : ''}
+${mem ? `<li>會費優惠價 ${GS.money(cat ? cat.price_member : 340)}：有繳會費的同學每人 1 條，學號和姓名要對得上會費名單；到辦公室領或寄送都可以。</li>` : ''}
 <li>送出後 ${hold} 天內轉帳到學生會郵局帳戶，或選一個時段到辦公室付現金。請用銀行或郵局帳戶轉帳，不要用街口、LINE Pay。期限內沒付款，訂單會取消。</li>
 </ul></section>
 
@@ -322,6 +322,30 @@ ${mem ? `<li>會費優惠價 ${GS.money(cat ? cat.price_member : 340)}：有繳�
     const all = document.fonts ? Promise.all(want.map((f) => document.fonts.load(f))) : Promise.resolve();
     return Promise.race([all, new Promise((r) => setTimeout(r, 2000))]).then(() => root.classList.remove('fonts-wait'));
   };
+
+  // ---------- 加到主畫面（12/8 22:11 會長：前台、後台、掃描器都要可以裝成 web app） ----------
+  // Android／電腦版 Chrome 用瀏覽器的安裝視窗；iPhone 沒有安裝視窗，說明怎麼用 Safari 加；App 內建瀏覽器請他先換瀏覽器
+  let installEvt = null;
+  addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); installEvt = ev; });
+  GS.standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  GS.install = async () => {
+    const ua = navigator.userAgent || '';
+    if (installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 取消 */ } installEvt = null; return; }
+    if (/Instagram|FBAN|FBAV|Line\//i.test(ua)) { GS.say('App 內建的瀏覽器不能加到主畫面。請點右上角「⋯」選「用瀏覽器開啟」，再從瀏覽器加。'); return; }
+    if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      GS.say('用 Safari 打開這一頁，點下方的「分享」，往下滑點「加入主畫面」，再按「新增」。之後從主畫面的「畢業領巾」打開就好。'); return;
+    }
+    GS.say('在瀏覽器的選單（右上角「⋮」）選「安裝應用程式」或「加到主畫面」。');
+  };
+  // 頁尾的「加到手機主畫面」（已經從主畫面打開就不顯示）
+  GS.installLink = (el) => {
+    if (!el || GS.standalone()) return;
+    const p = document.createElement('p');
+    p.innerHTML = '<button type="button" class="linkbtn">加到手機主畫面</button>，之後一鍵打開預購頁和你的訂單。';
+    p.querySelector('button').addEventListener('click', GS.install);
+    (el.querySelector('.in') || el).appendChild(p);
+  };
+  GS.registerSW = () => { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {}); };
 
   // IG 內建瀏覽器提示（調查網站在 iPhone IG 內建瀏覽器的完成率只有 28%）
   GS.inAppHint = () => {

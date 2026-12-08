@@ -8,11 +8,19 @@
 <meta name="referrer" content="no-referrer">
 <title>我的訂單｜畢業領巾預購｜政大學生會</title>
 <link rel="icon" href="assets/sa-mark.svg">
-<link rel="preload" href="assets/fonts/sans-400.woff2?v=21" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/sans-700.woff2?v=21" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/grot-800.woff2?v=21" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/base.css?v=20261208w">
-<link rel="stylesheet" href="assets/order.css?v=20261208w">
+<!-- 12/8 會長：前台也要可以加到手機主畫面（web app） -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="畢業領巾">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/app-apple-180.png">
+<link rel="preload" href="assets/fonts/sans-400.woff2?v=22" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/sans-700.woff2?v=22" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/grot-800.woff2?v=22" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/base.css?v=20261208y">
+<link rel="stylesheet" href="assets/order.css?v=20261208y">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -25,11 +33,12 @@
   <div id="view" aria-live="polite"><p class="muted" style="padding:40px 0">讀取中…</p></div>
 </main>
 <footer class="foot" id="foot"></footer>
-<script src="assets/config.js?v=20261208w"></script>
+<script src="assets/config.js?v=20261208y"></script>
 <script src="assets/vendor/qrcode.min.js"></script>
-<script src="assets/api.js?v=20261208w"></script>
-<script src="assets/common.js?v=20261208w"></script>
-<script src="assets/info.js?v=20261208w"></script>
-<script src="assets/order-page.js?v=20261208w"></script>
+<script src="assets/api.js?v=20261208y"></script>
+<script src="assets/common.js?v=20261208y"></script>
+<script src="assets/info.js?v=20261208y"></script>
+<script src="assets/order-page.js?v=20261208y"></script>
+<script>GS.registerSW();</script>
 </body>
 </html>

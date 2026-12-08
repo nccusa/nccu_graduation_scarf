@@ -1,0 +1,42 @@
+# 領巾網站的自動部署（2026-12-09 起）
+# 網址：https://nccusa.tw/scarf/（網域 nccusa.tw 設定在這個 repo 的 Pages）
+# repo 裡的檔案位置不用動：每次推到 main，這裡會把整個 repo 放進 _site/scarf/ 再發佈，
+# 並放上 .github/pages-root/ 裡的根目錄檔案（首頁轉到 /scarf/、舊網址轉址用的 404 頁）。
+# 等學生會官網的主網站 repo 建好、網域改設在主網站時：
+#   repo 改名為 scarf、拿掉這個 repo 的自訂網域、Pages 來源改回 main 分支（或把下面的 scarf/ 那層拿掉），網址不會變。
+name: 部署領巾網站
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 組出網站（整個 repo 放到 /scarf/ 底下）
+        run: |
+          mkdir -p _site/scarf
+          rsync -a --exclude '.git' --exclude '.github' --exclude '_site' ./ _site/scarf/
+          cp -r .github/pages-root/. _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -28,7 +28,7 @@
     return [
       ['只有這一款嗎？', `對，只做這一款。畢業領巾實驗室 ${sv.responses.toLocaleString('en-US')} 份問卷裡，${sv.navyPct}% 選了品牌藍。`],
       ...(mem ? [['不確定自己有沒有繳會費？', '照填就好。看訂單摘要時會告訴你有沒有比對到，比對不到就算' + GS.pn('general') + '。確定有繳會費卻對不到，私訊學生會，我們查過後幫你改。']] : []),
-      ['可以幫同學一起買嗎？', mem ? `可以，一筆要買幾條都行。幫有繳會費的同學買，多填他的學號和姓名，就多一條會費優惠價（一筆最多 ${v(cat, 'max_members_per_order', 10)} 位）。` : '可以，一筆要買幾條都行。'],
+      ['可以幫同學一起買嗎？', mem ? `可以，一筆要買幾條都行。幫有繳會費的同學買，多填他的學號和姓名，就多一條${GS.pn('member')}（一筆最多 ${v(cat, 'max_members_per_order', 10)} 位）。` : '可以，一筆要買幾條都行。'],
       ['校友或不是學生可以買嗎？', '可以，不用填學號。人在國外的話，收件人填台灣的親友就好，我們只寄台灣的 7-11。'],
     ];
   }
@@ -77,7 +77,6 @@
 <div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div>
 <p>代表人 ${T(S.representative)}・地址 ${T(S.address, '會辦搬遷中，確定後公布')}・電話 ${T(S.phone)}<br>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p>
 <p>${C.content && C.content.image_disclosure ? e(C.content.image_disclosure) : '政大校徽和校名依學校授權使用；頁面上的領巾圖都是示意圖。'}</p>${C.content && C.content.footer_note ? `<p>${e(C.content.footer_note)}</p>` : ''}</div>`;
-      if (GS.installLink) GS.installLink(el);
     },
     // 「預購須知・某一節」的連結：打開那一節並捲過去
     openTerm(id) {

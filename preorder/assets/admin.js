@@ -838,7 +838,11 @@ ${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_inf
 
   // ---------- 頁面內容 ----------
   // 留空＝用預設文字（預設是 assets/config.js 和頁面程式裡的文字）
-  const D = JSON.parse(JSON.stringify({ product: C.product, seller: C.seller, pending: C.pending, survey: C.survey }));
+  const D = JSON.parse(JSON.stringify({ product: C.product, seller: C.seller, pending: C.pending, survey: C.survey, texts: C.texts }));
+  // 12/8 23:03 會長：價格區和表單的文字要可以在後台調整
+  const TF = [['general', '390 的叫法'], ['member', '340 的叫法'], ['marketLabel', '市價那一列的標題'], ['marketPrice', '市價金額（填「無」就不顯示這一列）'], ['marketNote', '市價後面的說明'], ['marketStrike', '市價劃線（「是」＝劃線，「否」＝不劃線）'],
+    ['generalNote', '優惠價那一列的說明'], ['memberNote', '會費優惠價那一列的說明'], ['heroMemberNote', '第一屏價格旁邊的小字'], ['formMember', '表單：會費優惠價旁邊的說明'], ['formMemberInfoLabel', '表單：「怎麼算有繳會費」那一行的開頭'], ['formMemberRule', '表單：怎麼填的說明'], ['formNoMember', '表單：不提供會費優惠價時的說明']];
+  const TF_AREA = ['formMember', 'formMemberRule', 'formNoMember', 'memberNote'];
   const PF = [['name', '正式品名'], ['style', '款式'], ['styleNote', '款式補充'], ['size', '尺寸'], ['material', '材質'], ['embroidery', '刺繡方式'], ['origin', '產地'], ['care', '洗滌和保養'], ['license', '校徽授權'], ['imageNote', '示意圖說明（寫進預購須知）']];
   const SF = [['name', '賣方名稱'], ['representative', '代表人'], ['address', '地址'], ['phone', '電話'], ['email', 'Email'], ['instagram', 'IG 帳號'], ['instagramUrl', 'IG 網址']];
   const NF = [['resultDays', '截止後幾天內公布成團結果'], ['latestDelivery', '最晚交貨日'], ['refundFeeNote', '退款手續費說明'], ['retentionDays', '個資保存天數'], ['exchangeMethod', '瑕疵品換貨方式']];
@@ -849,7 +853,7 @@ ${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_inf
     const cat = await GS.api.catalog();
     const ct = s.content || {};
     const g = (grp, k) => (ct[grp] && ct[grp][k] != null ? ct[grp][k] : '');
-    const groupFields = (grp, list) => `<div class="grid2">${list.map(([k, n]) => field(`c-${grp}-${k}`, n, k === 'imageNote' || k === 'style' ? area(`c-${grp}-${k}`, g(grp, k), `rows="3" maxlength="1500" placeholder="${e(D[grp][k] || '待補')}"`) : inp(`c-${grp}-${k}`, g(grp, k), `maxlength="300" placeholder="${e(D[grp][k] == null ? '待補' : D[grp][k])}"`))).join('')}</div>`;
+    const groupFields = (grp, list) => `<div class="grid2">${list.map(([k, n]) => field(`c-${grp}-${k}`, n, k === 'imageNote' || k === 'style' || TF_AREA.includes(k) ? area(`c-${grp}-${k}`, g(grp, k), `rows="3" maxlength="1500" placeholder="${e(D[grp][k] || '待補')}"`) : inp(`c-${grp}-${k}`, g(grp, k), `maxlength="300" placeholder="${e(D[grp][k] == null ? '待補' : D[grp][k])}"`))).join('')}</div>`;
     const terms = GS.termsList(cat).filter((t) => !/^t-x/.test(t.id));
     const ov = ct.terms_override || {};
     m.innerHTML = page('頁面內容', '欄位留空＝用預設文字（灰色提示字）。文字都是純文字，空一行是新段落。存檔後預購頁重新整理就會看到。', '<a class="btn-s ghost" href="../index.html" target="_blank" rel="noopener">開預購頁對照</a>') + `
@@ -857,6 +861,7 @@ ${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_inf
 ${field('c-title', '商品標題（三個版本的大標題）', inp('c-title', ct.title, 'maxlength="60" placeholder="政大美式畢業領巾"'))}
 ${field('c-lede', '首屏說明', area('c-lede', ct.lede, 'rows="2" maxlength="400" placeholder="1,240 份問卷選出來的這一條：品牌藍底、白色刺繡，左邊英文圓形校徽，右邊書法校名。"'))}
 ${field('c-ann', '公告（頁面最上方一列，留空就不顯示）', inp('c-ann', ct.announcement, 'maxlength="300" placeholder="例如：12/20 晚上 10 點系統維護 10 分鐘"'))}</div>
+<div class="cardx"><h3>價格區和表單的文字</h3><p class="sub">留空＝用灰色的預設文字；填「無」＝不顯示那一段。文字裡可以放 {優惠價}、{會費優惠價}（兩種價格的叫法），{優惠價金額}、{會費優惠價金額}、{運費}（開賣設定裡的金額），會自動換成實際的字。價格本身在「開賣設定」改。⚠️ 這些文字大家都看得到；市價、「優惠價」這類價格標示，改之前想一下會不會被看成價格不實。</p>${groupFields('texts', TF)}${field('c-minfo', '表單：怎麼算有繳會費（接在上面那個開頭後面）', area('c-minfo', ct.member_info, 'rows="2" maxlength="400" placeholder="還沒填時顯示「哪一學期、在哪裡繳的會費，待公布」；例如：115-1 學期有繳學生會會費的同學（學生會官網或會辦繳的都算）"'))}</div>
 <div class="cardx"><h3>圖片</h3><p class="sub">${GS.api.isTest ? '測試環境不能上傳，只能貼網址。' : '上傳的圖存在 Supabase（公開網址）；建議正方形、寬 1100 像素以上、WebP 或 JPG。'}結單前換成廠商打樣的實物照片。</p>
 <div class="imgs">${IMG.map(([k, n, def]) => { const cur = (ct.images || {})[k] || ''; return `<figure><img src="${e(cur || '../' + def)}" alt="${e(n)}" id="ci-p-${k}"><figcaption><b>${n}</b><input class="input" id="ci-${k}" value="${e(cur)}" placeholder="預設圖" style="height:38px;font-size:13px">${GS.api.isTest ? '' : `<label class="btn-s quiet" style="cursor:pointer">上傳<input type="file" accept="image/webp,image/png,image/jpeg" data-upimg="${k}" hidden></label>`}</figcaption></figure>`; }).join('')}</div></div>
 <div class="cardx"><h3>商品資訊</h3><p class="sub">商品資訊是契約的一部分，改之前先確認。</p>${groupFields('product', PF)}</div>
@@ -920,8 +925,8 @@ ${field('c-foot', '頁尾補充（選填）', inp('c-foot', ct.footer_note, 'max
     $('#c-save').addEventListener('click', async (ev) => {
       const p = {};
       const txt = (k, id) => { const v = (val(id) || '').trim(); if (v !== (ct[k] || '')) p[k] = v || null; };
-      txt('title', 'c-title'); txt('lede', 'c-lede'); txt('announcement', 'c-ann'); txt('privacy_extra', 'c-priv'); txt('image_disclosure', 'c-disc'); txt('footer_note', 'c-foot'); txt('ga4_id', 'c-ga');
-      [['product', PF], ['seller', SF], ['pending', NF]].forEach(([grp, list]) => {
+      txt('title', 'c-title'); txt('lede', 'c-lede'); txt('announcement', 'c-ann'); txt('privacy_extra', 'c-priv'); txt('image_disclosure', 'c-disc'); txt('footer_note', 'c-foot'); txt('ga4_id', 'c-ga'); txt('member_info', 'c-minfo');
+      [['product', PF], ['seller', SF], ['pending', NF], ['texts', TF]].forEach(([grp, list]) => {
         const o = {}; let ch = false;
         list.forEach(([k]) => { const v = (val(`c-${grp}-${k}`) || '').trim(); if (v !== String(g(grp, k))) { o[k] = v || null; ch = true; } });
         if (ch) p[grp] = o;

@@ -35,7 +35,7 @@
   // ---------- 下單 ----------
   O.onChange((x) => {
     $('#mb-amt').textContent = GS.money(x.total);
-    $('#mb-note').textContent = x.nMem ? `預估・會費優惠價 ${x.nMem} 條${x.qty - x.nMem ? `・${GS.pn('general')} ${x.qty - x.nMem} 條` : ''}` : `預估・${x.qty} 條`;
+    $('#mb-note').textContent = x.nMem ? `預估・${GS.pn('member')} ${x.nMem} 條${x.qty - x.nMem ? `・${GS.pn('general')} ${x.qty - x.nMem} 條` : ''}` : `預估・${x.qty} 條`;
     $('#mb-detail').innerHTML = `<ul>${x.lines.map(([a, b]) => `<li><span>${e(a)}</span><span class="num">${e(b)}</span></li>`).join('')}<li class="tot"><span>預估合計</span><span class="num">${GS.money(x.total)}</span></li></ul>${x.note ? `<p>${e(x.note)}</p>` : ''}`;
   });
   O.init().then((cat) => {
@@ -43,11 +43,13 @@
     $('#h-close-m').textContent = cat.preorder_close_at ? GS.md(cat.preorder_close_at) + ' ' + GS.time(cat.preorder_close_at) : '待公布';
     $('#m-mem').textContent = $('#mp-mem').textContent = GS.money(cat.price_member); $('#m-gen').textContent = $('#mp-gen').textContent = GS.money(cat.price_general);
     $('#m-pick').textContent = GS.md(cat.pickup_from).replace(/（.）/, '') + ' 起';
-    $('#pp-mem').textContent = GS.money(cat.price_member); $('#pp-gen').textContent = GS.money(cat.price_general); $('#pp-fee').textContent = GS.money(cat.shipping_fee);
+    $('#pp-mem').textContent = GS.money(cat.price_member); $('#pp-gen').textContent = GS.money(cat.price_general);
     $('#p-close').textContent = cat.preorder_close_at ? `預購到 ${GS.dt(cat.preorder_close_at)}` : '預購中';
     if (cat.member_price_enabled === false) GS.$$('.member-only').forEach((x) => { x.hidden = true; });
-    // 市價（config.js 的 marketPrice，要有查得到的依據）
-    if (C.marketPrice && C.marketPrice.price) { $('#pp-mkt-v').innerHTML = C.marketPrice.strike ? `<s>${e(C.marketPrice.price)}</s>` : e(C.marketPrice.price); $('#pp-mkt-n').textContent = C.marketPrice.note || ''; $('#pp-mkt').hidden = false; }
+    // 市價（config.js 的 texts.marketPrice，後台「頁面內容」可以改；要有查得到的依據）
+    const mk = GS.tx('marketPrice', cat).trim();
+    if (mk) { $('#pp-mkt-v').innerHTML = /^(是|yes|true|1)$/i.test(String(C.texts.marketStrike || '').trim()) ? `<s>${e(mk)}</s>` : e(mk); $('#pp-mkt-n').textContent = GS.tx('marketNote', cat); $('#pp-mkt').hidden = false; } else $('#pp-mkt').hidden = true;
+    const hn = GS.tx('heroMemberNote', cat); $('#mp-n').textContent = hn ? `（${hn}）` : '';
     $('#m-ship').innerHTML = '+' + GS.money(cat.shipping_fee) + '<small>每筆</small>';
     GS.Info.faq($('#faq'), cat); GS.Info.timeline($('#timeline'), cat); GS.Info.terms($('#terms'), cat);
     GS.progress($('#m-prog'), cat); GS.progress($('#h-prog'), cat); fit();

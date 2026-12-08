@@ -5,7 +5,6 @@
   let cat = null;
   const S = C.seller;
   $('#foot').innerHTML = `<div class="in"><div class="sa"><img src="assets/sa-mark.svg" alt="" width="34" height="34"><span><strong>${e(S.name)}</strong>（賣方）</span></div><p>Email <a href="mailto:${e(S.email)}">${e(S.email)}</a>・IG <a href="${e(S.instagramUrl)}" target="_blank" rel="noopener">${e(S.instagram)}</a></p><p id="keynote" hidden>這一頁的網址等於這筆訂單的鑰匙，請不要轉給別人。</p></div>`;
-  if (GS.installLink) GS.installLink($('#foot'));
 
   function tokenFromUrl() {
     const h = new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -68,8 +67,9 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
 <p class="track-msg">${msg}</p></div>`;
   }
   function memberWhy(it) {
-    return ({ matched: '會費優惠價', used: '這個學號的會費優惠額度已經被別筆訂單用掉（可能是看摘要和送出之間被用掉），以' + GS.pn('general') + '計算。如果是本人，可以帶學生證到辦公室請財務把額度轉回來',
-      not_found: '會費名單比對不到，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用會費優惠價（12/8 以前的規則）', manual: '會費優惠價（學生會人工確認）',
+    const mn = GS.pn('member');
+    return ({ matched: mn, used: '這個學號的會費優惠額度已經被別筆訂單用掉（可能是看摘要和送出之間被用掉），以' + GS.pn('general') + '計算。如果是本人，可以帶學生證到辦公室請財務把額度轉回來',
+      not_found: '會費名單比對不到，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改', ship: '寄送訂單不適用' + mn + '（12/8 以前的規則）', manual: mn + '（學生會人工確認）',
       unverified: '送出時人機驗證沒有通過，這次沒有比對會費名單，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改',
       limited: '同一個網路一小時內比對太多次，這一位沒有比對，以' + GS.pn('general') + '計算。確定有繳會費的話請私訊學生會，我們人工確認後幫你改',
       transferred: '這個會費優惠額度已經轉給繳會費同學本人的訂單，這一條改以' + GS.pn('general') + '計算，差額在領取時補', none: '' })[it.member_check] || '';
@@ -185,7 +185,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
   <form id="chg" novalidate>
     ${o.can_change_delivery ? `<fieldset class="tiles"><legend class="vh">領取方式</legend>
       <label class="tile"><input type="radio" name="dv" value="pickup" ${!ship ? 'checked' : ''}><span class="t">到學生會辦公室領</span><span class="p">免運費</span><span class="d">不用運費</span></label>
-      <label class="tile"><input type="radio" name="dv" value="ship" ${ship ? 'checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(cat ? cat.shipping_fee : 75)}</span><span class="d">會費優惠價照樣算，另加運費</span></label>
+      <label class="tile"><input type="radio" name="dv" value="ship" ${ship ? 'checked' : ''}><span class="t">7-11 店到店寄送</span><span class="p">＋${GS.money(cat ? cat.shipping_fee : 75)}</span><span class="d">${e(GS.pn('member'))}照樣算，另加運費</span></label>
     </fieldset>` : '<input type="hidden" name="dv" value="ship">'}
     <div id="chg-ship" ${ship ? '' : 'hidden'} style="margin-top:16px">
       <div class="field"><label for="c-rn">收件人真實姓名</label><input class="input" type="text" id="c-rn" maxlength="30" value="${e(sh.recipient_name || '')}" autocomplete="shipping name"></div>
@@ -200,7 +200,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     }
     // 取消
     if (o.can_cancel) {
-      html += `<section class="sec no-print"><button type="button" class="linkbtn" id="cancel">取消這筆訂單</button><span class="small muted">　付款前可以自己取消，會費優惠價的額度會釋出。</span></section>`;
+      html += `<section class="sec no-print"><button type="button" class="linkbtn" id="cancel">取消這筆訂單</button><span class="small muted">　付款前可以自己取消，${e(GS.pn('member'))}的額度會釋出。</span></section>`;
     }
     if (o.is_test && pending && GS.api.isTest) {
       html += `<section class="sec no-print"><button type="button" class="btn btn-ghost" id="testpay">模擬付款（測試用）</button></section>`;

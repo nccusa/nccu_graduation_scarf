@@ -47,10 +47,10 @@
     const nMem = pcValid() ? st.pc.matched : filled;
     const sub = nMem * mp + (st.qty - nMem) * gp;
     const lines = [];
-    if (nMem) lines.push([`會費優惠價 ${GS.money(mp)} × ${nMem}`, GS.money(nMem * mp)]);
+    if (nMem) lines.push([`${GS.pn('member')} ${GS.money(mp)} × ${nMem}`, GS.money(nMem * mp)]);
     if (st.qty - nMem) lines.push([`${GS.pn('general')} ${GS.money(gp)} × ${st.qty - nMem}`, GS.money((st.qty - nMem) * gp)]);
     if (ship) lines.push(['7-11 運費', GS.money(fee)]);
-    const note = pending ? `會費優惠價在按「看訂單摘要」時比對，比對不到的那條算${GS.pn('general')}（每條多 ${GS.money(gp - mp)}）` : '';
+    const note = pending ? `${GS.pn('member')}在按「看訂單摘要」時比對，比對不到的那條算${GS.pn('general')}（每條多 ${GS.money(gp - mp)}）` : '';
     return { sub, fee: ship ? fee : 0, total: sub + (ship ? fee : 0), qty: st.qty, nMem, filled, pending, lines, note,
       text: lines.map((l) => l[0]).join('・') + (note ? '。' + note : '') };
   }
@@ -69,12 +69,12 @@
     // 會費優惠價：一列一位繳會費同學（學號＋姓名）。每位繳會費同學 1 條；幫別的會員一起買就再加一列。
     members(el) {
       const mp = GS.money(g('price_member', 340)), gp = GS.money(g('price_general', 390));
-      if (!memberOn()) { el.innerHTML = `<p class="small muted">這次不提供會費優惠價，每條 ${gp}。</p>`; return; }
+      if (!memberOn()) { const t = GS.tx('formNoMember', cat); el.innerHTML = t ? `<p class="small muted">${e(t)}</p>` : ''; return; }
       const room = Math.min(st.qty, 50);
       while (st.members.length > Math.max(1, room)) st.members.pop();
       const info = GS.Info && GS.Info.memberInfo();
-      el.innerHTML = `<div class="mem"><p class="mem-h"><b>會費優惠價 ${mp}</b>　有繳會費的同學每人 1 條，到辦公室領或寄送都可以。</p>
-<ul class="mem-rules small"><li>怎麼算有繳會費：${info ? e(info) : GS.pending(null, '哪一學期、在哪裡繳的會費，待公布')}</li><li>有繳會費才填，學號和姓名都要填。看摘要時會比對會費名單，對得上就是會費優惠價，對不到算${GS.pn('general')}。</li></ul>
+      el.innerHTML = `<div class="mem"><p class="mem-h"><b>${e(GS.pn('member'))} ${mp}</b>　${e(GS.tx('formMember', cat))}</p>
+<ul class="mem-rules small">${GS.tx('formMemberInfoLabel', cat) || info ? `<li>${e(GS.tx('formMemberInfoLabel', cat))}${info ? e(info) : GS.pending(null, '哪一學期、在哪裡繳的會費，待公布')}</li>` : ''}${GS.tx('formMemberRule', cat) ? `<li>${e(GS.tx('formMemberRule', cat))}</li>` : ''}</ul>
 ${st.members.map((m, i) => `<div class="row2 mem-row"><div class="field"><label for="m-sid-${i}">${i ? `第 ${i + 1} 位繳會費同學的學號` : '繳會費同學的學號'}</label><input class="input" id="m-sid-${i}" data-i="${i}" data-k="sid" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${e(m.sid)}"></div>
 <div class="field"><label for="m-name-${i}">繳會費同學的姓名</label><input class="input" id="m-name-${i}" data-i="${i}" data-k="name" maxlength="20" autocomplete="off" value="${e(m.name)}">${i ? `<button type="button" class="linkbtn small mem-del" data-del="${i}">拿掉這位</button>` : ''}</div></div>`).join('')}
 ${st.members.length < room ? `<button type="button" class="linkbtn small" data-add>＋幫其他繳會費的同學一起買，再加一位</button>` : ''}</div>`;
@@ -279,10 +279,10 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
     const pc = st.pc, list = memberList(), gp = GS.money(g('price_general', 390));
     if (pc.unverified) return `<p class="pc-note">人機驗證沒有通過，這次沒有比對會費名單，填的 ${list.length} 位都先以${GS.pn('general')} ${gp} 計算。可以關掉摘要重新整理再試；確定有繳會費的話，送出後私訊學生會，我們人工確認後幫你改。</p>`;
     const rows = pc.items.filter((it) => it.state !== 'none');
-    if (!pc.reveal) return `<p class="pc-note">你填的 ${pc.members} 位繳會費同學裡，<b>${pc.matched} 位</b>符合會費優惠價。${pc.limited ? '有幾位因為這個網路比對太多次，這次沒有比對，先以' + GS.pn('general') + '計算。' : ''}</p>`;
+    if (!pc.reveal) return `<p class="pc-note">你填的 ${pc.members} 位繳會費同學裡，<b>${pc.matched} 位</b>符合${e(GS.pn('member'))}。${pc.limited ? '有幾位因為這個網路比對太多次，這次沒有比對，先以' + GS.pn('general') + '計算。' : ''}</p>`;
     return `<ul class="pc-list">${rows.map((it) => {
       const m = list[it.seq - 1]; const who = m ? `${e(m.name.trim())}（學號末四碼 ${e(m.sid.trim().slice(-4).toUpperCase())}）` : `第 ${it.seq} 條`;
-      const t = it.state === 'match' ? '<b class="ok">會費優惠價 ✓</b>' : it.state === 'limited' ? `這個網路比對太多次，先以${GS.pn('general')} ${gp} 計算` : `比對不到，以${GS.pn('general')} ${gp} 計算`;
+      const t = it.state === 'match' ? `<b class="ok">${e(GS.pn('member'))} ✓</b>` : it.state === 'limited' ? `這個網路比對太多次，先以${GS.pn('general')} ${gp} 計算` : `比對不到，以${GS.pn('general')} ${gp} 計算`;
       return `<li><span>${who}</span><span>${t}</span></li>`;
     }).join('')}</ul>${pc.limited ? '<p class="small muted">同一個網路一小時內能比對的人數有限制，可以晚一點再試，或改用手機網路。</p>' : ''}${rows.some((it) => it.state === 'nomatch') ? '<p class="small muted">比對不到可能是學號或姓名打錯，可以關掉摘要改好再看一次；確定有繳會費的話，送出後私訊學生會，我們人工確認。</p>' : ''}`;
   }
@@ -294,7 +294,7 @@ ${cs.length ? `<div class="field cashpick"${st.pay === 'cash' ? '' : ' hidden'} 
     const pickupT = GS.Info ? GS.Info.pickupText(cat) : '';
     const edit = (step, label) => (opts && opts.edit ? ` <button type="button" class="linkbtn small" data-edit="${step}">改${label}</button>` : '');
     return `<dl class="sum">
-<dt>數量</dt><dd>${p.items.length} 條${x.nMem ? `（會費優惠價 ${x.nMem} 條）` : ''}${edit('qty', '數量')}</dd>
+<dt>數量</dt><dd>${p.items.length} 條${x.nMem ? `（${e(GS.pn('member'))} ${x.nMem} 條）` : ''}${edit('qty', '數量')}</dd>
 ${pcValid() ? `<dt>會費名單比對</dt><dd>${memberResultHtml()}</dd>` : ''}
 <dt>預估金額</dt><dd><b class="num" style="font-size:20px">${GS.money(x.total)}</b>　<span class="small muted">${e(x.text)}</span></dd>
 <dt>怎麼拿</dt><dd>${p.delivery === 'ship' ? `7-11 寄送：${e(p.shipment.store_name)}（${e(p.shipment.store_id)}），收件人 ${e(p.shipment.recipient_name)}` : `到學生會辦公室領，${e(pickupT)}`}${edit('delivery', '領取方式')}</dd>

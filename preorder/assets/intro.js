@@ -95,8 +95,10 @@
       const first = await getBlob(furl(fname(0)));
       if (g !== gen) return;
       blobs[0] = first; mark(0); around(Math.min(cur, NF - 1));
-      let n = 1;
-      const worker = async () => { while (n < NF && g === gen) { const i = n++; const b = await getBlob(furl(fname(i))); if (g === gen) { blobs[i] = b; mark(i); if (i >= cur - BEHIND && i <= cur + AHEAD) decode(i); } } };
+      // 格數多的時候（v48x 214 格）先載每 3 格一張（＝舊的 72 格，整段很快就能播），再補中間的格
+      const order = NF > 100 ? [...Array(NF).keys()].filter((i) => i > 0).sort((a, b) => (a % 3 === 0) - (b % 3 === 0) ? (b % 3 === 0) - (a % 3 === 0) : a - b) : [...Array(NF).keys()].slice(1);
+      let n = 0;
+      const worker = async () => { while (n < order.length && g === gen) { const i = order[n++]; const b = await getBlob(furl(fname(i))); if (g === gen) { blobs[i] = b; mark(i); if (i >= cur - BEHIND && i <= cur + AHEAD) decode(i); } } };
       await Promise.all([st, ...Array.from({ length: 6 }, worker)]);
     }
     return {

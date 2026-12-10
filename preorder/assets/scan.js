@@ -429,7 +429,8 @@ ${d.arrived_at ? '' : `<div class="hint">${ic('info')}<span>後台還沒標「�
   (async () => {
     if (GS.api.isTest) { showLogin(); return; }
     if (!window.supabase || !C.supabase || !C.supabase.url) { showLogin('還沒設定正式環境的連線（assets/config.js）'); return; }
-    sb = window.supabase.createClient(C.supabase.url, C.supabase.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    // 和報帳系統、幹部入口共用登入狀態（說明見 assets/shared-login.js）
+    sb = window.supabase.createClient(C.supabase.url, C.supabase.anonKey, { auth: GS.sharedAuth || { persistSession: true, autoRefreshToken: true } });
     sb.auth.onAuthStateChange((ev, s) => { GS.api.setToken(s ? s.access_token : null); if (ev === 'SIGNED_OUT' && me) showLogin(); });
     const { data } = await sb.auth.getSession();
     if (data.session) { GS.api.setToken(data.session.access_token); enter(); } else showLogin();

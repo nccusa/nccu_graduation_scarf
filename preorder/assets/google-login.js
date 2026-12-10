@@ -37,7 +37,8 @@
     if (document.getElementById('g-login-css')) return;
     const s = document.createElement('style');
     s.id = 'g-login-css';
-    s.textContent = '.g-login{display:flex;justify-content:center;min-height:44px;margin:0 0 6px}'
+    s.textContent = '.g-login[hidden],.g-or[hidden],.g-note[hidden],.g-login .g-note[hidden]{display:none!important}'
+      + '.g-login{display:flex;justify-content:center;min-height:44px;margin:0 0 6px}'
       + '.g-login .g-note{font-size:13px;line-height:1.6;opacity:.75;margin:0;text-align:left}'
       + '.g-or{display:flex;align-items:center;gap:10px;font-size:13px;opacity:.7;margin:10px 0 14px}'
       + '.g-or::before,.g-or::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}';

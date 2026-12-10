@@ -22,7 +22,7 @@ window.GS_CONFIG = {
   // clientId：Google Cloud「政大學生會幹部登入」的網頁用戶端編號（本來就會出現在網頁上，不是密碼）。沒填就不顯示按鈕。
   // pilot: true → 只有網址加過 ?google=1 的那台裝置看得到按鈕（加 ?google=0 關掉）；測好改成 false 就給所有人用。
   // 只有已經有幹部帳號的人能用（同一個信箱會接到原本的帳號）；原本的 Email＋密碼登入一直保留。說明見 assets/google-login.js。
-  googleLogin: { clientId: null, pilot: true },
+  googleLogin: { clientId: '1022079593950-e914avq2iv5u5a687ira7oa6s7a2e2kg.apps.googleusercontent.com', pilot: true },
 
   // ---------- 首屏 ----------
   // 畢業領巾實驗室調查的結果（Supabase responses 資料表，2026-12-06 查詢；調查 11/30 截止）

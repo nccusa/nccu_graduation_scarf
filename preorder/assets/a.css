@@ -4,8 +4,13 @@
 
 /* ---------- 海報 ---------- */
 .hero{position:relative;height:calc(100vh - var(--tp,0px));height:calc(100svh - var(--tp,0px));background:#fff}
-.hero.playing{height:480vh}  /* 12/8 21:07 會長：轉慢一點 → 捲動距離從 320vh 加長到 480vh */
-@media (max-width:899px){.hero.playing{height:260vh}}
+.hero.playing{height:790vh}  /* 12/8 21:07 會長：轉慢一點 → 480vh；12/9 換成 214 格 → 720vh；12/9 03:50 播完多停一段（intro.js 的 HOLD 0.7）→ 790vh */
+@media (max-width:899px){.hero.playing{height:445vh}}  /* 390vh＋播完停 55vh（HOLD 0.55） */
+/* 12/9 12:30：播完的那一格用瀏覽器內建的吸附（快停下來時自然滑到最後一格），取代硬擋；.snap-end 的位置由 intro.js 算 */
+html.snap-intro{scroll-snap-type:y proximity}
+.snap-end{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+@keyframes cta-ring{0%{box-shadow:0 0 0 0 rgba(35,65,125,.42)}100%{box-shadow:0 0 0 16px rgba(35,65,125,0)}}
+.hero.ended #cta{animation:cta-ring 1.2s cubic-bezier(.2,.7,.2,1) 2}
 .pin{position:sticky;top:0;height:calc(100vh - var(--tp,0px));height:calc(100svh - var(--tp,0px));overflow:hidden}
 .pin-in{position:relative;height:100%;max-width:1320px;margin:0 auto;padding:20px var(--pad) 22px}
 .toprow{position:relative;z-index:3;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:28px;align-items:start}
@@ -50,6 +55,8 @@
 .meta dd{margin:0;font:800 22px/1.2 var(--grot);letter-spacing:-.01em}
 .meta dd small{font:400 13px var(--sans);color:var(--muted);margin-left:4px}
 .m-prog{grid-column:1/-1;padding-top:2px}
+.m-terms{display:none;margin:4px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.m-terms span{display:inline-block}  /* 換行時整段一起換，不會讓「｜」落在行首 */  /* 12/9 手機第一屏：成團條件和領取時間 */
 .h-prog{display:none;max-width:22em}
 @media (max-width:899px),(max-aspect-ratio:13/10){
   .hero{background:#fff}
@@ -57,6 +64,7 @@
   .mid{display:none}
   .m-cap{display:flex!important}
   .m-price{display:block}
+  .m-terms:not([hidden]){display:block}
   .hleft .lede{display:none}
   .botrow{grid-template-columns:minmax(0,1fr);bottom:18px}
   .meta{display:none}
@@ -155,3 +163,6 @@
 /* v3：送出前的三句重點 */
 .know3{list-style:none;margin:0 0 22px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;display:grid;gap:6px;font-size:14px}
 .know3 li{position:relative;padding-left:16px}.know3 li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--navy)}
+
+.mem-use small{white-space:nowrap;font-size:inherit;font-weight:400}
+.m-terms-d small{display:block;margin-left:0}

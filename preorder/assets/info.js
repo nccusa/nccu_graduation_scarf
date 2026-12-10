@@ -10,18 +10,29 @@
 
   // 領取、寄送的時間：後台的時程決定；還沒定的標「暫定」（12/8 交辦：12/28 截止來不及 2/15 開始領取和寒假寄送）
   const prov = (cat, k) => !cat || (cat.provisional && cat.provisional.includes(k));
+  // 跨年的日期寫年份（12/9 GPT 建議、會長同意），例如「2027/2/22（一）」
+  const yr = (d) => Number(new Intl.DateTimeFormat('en', { timeZone: 'Asia/Taipei', year: 'numeric' }).format(new Date(d)));
+  const ymd = (d, wk) => { const md = wk ? GS.md(d) : GS.md(d).replace(/（.）/, ''); return yr(d) !== yr(Date.now()) ? `${yr(d)}/${md}` : md; };
   function pickupText(cat) {
     const ct = C.content || {};
     if (ct.pickup_when) return ct.pickup_when;
     if (!cat || !cat.pickup_from) return '時間確定後公布';
-    return `預計 ${GS.md(cat.pickup_from)}起${prov(cat, 'pickup_from') ? '（暫定）' : ''}`;
+    return `預計 ${ymd(cat.pickup_from, true)}起${prov(cat, 'pickup_from') ? '（暫定）' : ''}`;
+  }
+  // 第一屏價格旁的短版：「2027/2/22 起」＋暫定
+  function pickupShort(cat) {
+    const ct = C.content || {};
+    if (ct.pickup_when) return GS.esc ? GS.esc(ct.pickup_when) : String(ct.pickup_when).replace(/[&<>"']/g, '');
+    if (!cat || !cat.pickup_from) return '待公布';
+    return `${ymd(cat.pickup_from, false)} 起${prov(cat, 'pickup_from') ? '<small>暫定</small>' : ''}`;
   }
   function shipText() {
     const ct = C.content || {};
     return ct.ship_when || '貨到後依序寄出（時間暫定）';
   }
   // 會員資格的說明（哪一學期、在哪裡繳的會費、大約多少錢）：會長提供後在後台填
-  const memberInfo = () => (C.content && C.content.member_info) || '';
+  // 12/8 會長定：只算 115-1 有繳會費的同學（12/9 會長同意寫上頁面；後台「頁面內容」的「怎麼算有繳會費」可以改）
+  const memberInfo = () => (C.content && C.content.member_info) || '115 學年度第 1 學期有繳學生會會費的同學。';
   // 12/8 會長：重複的拿掉。付款、領取時間、成團、退貨都在旁邊的時程和下面的預購須知（收合時就看得到一句重點），這裡只留須知裡沒有的
   function faqItems(cat) {
     const sv = C.survey, mem = !cat || cat.member_price_enabled !== false;
@@ -39,7 +50,7 @@
       el.innerHTML = (ov && ov.length ? ov.map((x) => acc('', e(x.q), '', GS.nl2p(x.a))) : faqItems(cat).map(([q, a]) => acc('', e(q), '', `<p>${a}</p>`))).join('');
       GS.Info.bind(el);
     },
-    faqDefaults: faqItems, pickupText, shipText, memberInfo,
+    faqDefaults: faqItems, pickupText, pickupShort, shipText, memberInfo,
     timeline(el, cat) {
       const ov = C.content && C.content.timeline;
       if (ov && ov.length) { el.innerHTML = `<ol class="tl">${ov.map((x) => `<li><span class="w">${e(x.when)}</span><span>${e(x.what)}</span></li>`).join('')}</ol>`; return; }

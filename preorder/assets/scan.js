@@ -101,7 +101,7 @@
       $('lg-test').addEventListener('click', async (ev) => { ev.currentTarget.disabled = true; ev.currentTarget.textContent = '載入測試資料庫…'; await enter(); });
       return;
     }
-    // 「用 Google 登入」（試用中，開關在 config.js 的 googleLogin；沒開就完全不出現）
+    // 「用 Google 登入」（試用中，開關在 config.js 的 googleLogin；沒開就完全不出現）（12/10 另一個對話加的，照搬）
     b.innerHTML = `<div class="g-login" id="lg-google" hidden></div><div class="g-or" id="lg-or" hidden>或用 Email 和密碼登入</div>
 <form id="lg"><label class="fld"><span>Email</span><input type="email" id="lg-email" autocomplete="username" required></label>
 <label class="fld"><span>密碼</span><input type="password" id="lg-pw" autocomplete="current-password" required></label>

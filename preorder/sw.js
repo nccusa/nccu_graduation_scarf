@@ -1,7 +1,7 @@
 // 畢業領巾預購頁（前台）：Service Worker（12/8 22:11 會長：前台也要可以加到手機主畫面）
 // 和後台一樣網路優先：網頁檔一律先抓最新版，斷線時才用快取；只快取頁面、樣式、程式、字型和圖示，開場圖片和商品圖交給瀏覽器自己的快取。
 // 後台和掃描器（admin/）有自己的 Service Worker，這裡不管；Supabase、Turnstile 等外部請求也不經過這裡。
-const CACHE = 'gs-front-20261208z7';
+const CACHE = 'gs-front-20261210h';
 const SHELL = ['./', './index.html', './order.html', './manifest.webmanifest', './icons/app-192.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));

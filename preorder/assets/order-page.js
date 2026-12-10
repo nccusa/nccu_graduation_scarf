@@ -31,19 +31,21 @@
 <p class="lede">輸入下單時填的手機和 Email。</p></section>
 ${msg ? `<p class="err box" role="alert">${e(msg)}</p>` : ''}
 <form class="card lookup" id="lk" novalidate>
-<div class="field"><label for="lk-phone">手機</label><input class="input" type="tel" id="lk-phone" autocomplete="tel" inputmode="numeric" maxlength="12" placeholder="0912345678"></div>
+<div class="field"><label for="lk-phone">手機</label><input class="input" type="tel" id="lk-phone" autocomplete="tel" inputmode="tel" maxlength="16" placeholder="0912345678"></div>
 <div class="field"><label for="lk-email">Email</label><input class="input" type="email" id="lk-email" autocomplete="email" maxlength="120" spellcheck="false"></div>
 <p class="err" id="lk-err" role="alert" hidden></p>
 <button class="btn btn-primary btn-block" type="submit">查詢</button>
 </form>
 <div id="lk-res"></div>
 ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的訂單：${known.map((t, i) => `<a href="order.html#t=${e(t)}">第 ${i + 1} 筆</a>`).join('、')}</p>` : ''}`;
+    GS.livePhone($('#lk-phone'));
     $('#lk').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const er = $('#lk-err'); er.hidden = true;
-      const btn = $('#lk button'); btn.disabled = true;
+      if ($('#lk-phone')._live.bad('請填下單時填的手機')) { $('#lk-phone').focus(); return; }
+      const btn = $('#lk button[type=submit]'); btn.disabled = true;
       try {
-        const list = await GS.api.findOrders($('#lk-phone').value, $('#lk-email').value);
+        const list = await GS.api.findOrders(GS.normPhone($('#lk-phone').value), GS.cleanEmail($('#lk-email').value));
         GS.track('order_lookup', { result: list.length ? 'found' : 'none' });
         $('#lk-res').innerHTML = list.length ? `<h2 class="h3" style="margin-top:28px">找到 ${list.length} 筆</h2><ul class="olist">${list.map((o) => `<li><a href="order.html#t=${e(o.token)}"><span><b class="num">${e(o.order_no)}</b>　${o.qty} 條・${o.delivery === 'ship' ? '寄送' : '辦公室領取'}<br><span class="muted small">${GS.dt(o.created_at)} 下單</span></span><span class="r">${e(o.status_label)}<br><b class="num">${GS.money(o.total)}</b></span></a></li>`).join('')}</ul>`
           : '<p class="note">找不到訂單。請確認手機和 Email 是下單時填的；還是找不到的話，私訊學生會 IG，告訴我們你的姓名和大約下單時間。</p>';
@@ -200,7 +202,7 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     </fieldset>` : '<input type="hidden" name="dv" value="ship">'}
     <div id="chg-ship" ${ship ? '' : 'hidden'} style="margin-top:16px">
       <div class="field"><label for="c-rn">收件人真實姓名</label><input class="input" type="text" id="c-rn" maxlength="30" value="${e(sh.recipient_name || '')}" autocomplete="shipping name"></div>
-      <div class="field"><label for="c-rp">收件人手機</label><input class="input" type="tel" id="c-rp" maxlength="12" inputmode="numeric" value="${e(sh.recipient_phone || '')}"></div>
+      <div class="field"><label for="c-rp">收件人手機</label><input class="input" type="tel" id="c-rp" maxlength="16" inputmode="tel" value="${e(sh.recipient_phone || '')}"></div>
       <div class="field"><label for="c-sid">7-11 門市店號</label><input class="input" type="text" id="c-sid" maxlength="6" inputmode="numeric" value="${e(sh.store_id || '')}"><span class="hint">不知道店號可以到<a href="${e(C.storeLookupUrl)}" target="_blank" rel="noopener">門市查詢</a>找</span></div>
       <div class="field"><label for="c-sn">門市名稱</label><input class="input" type="text" id="c-sn" maxlength="40" value="${e(sh.store_name || '')}"></div>
     </div>
@@ -248,11 +250,13 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
     const chg = $('#chg');
     if (chg) {
       $$('input[name=dv]', chg).forEach((r) => r.addEventListener('change', () => { $('#chg-ship').hidden = r.value !== 'ship' || !r.checked; }));
+      GS.livePhone($('#c-rp')); GS.live($('#c-sid'), GS.digitsCheck(6, '7-11 店號'));
       chg.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const dv = ($('input[name=dv]:checked', chg) || $('input[name=dv]', chg)).value;
         const p = { delivery: dv };
-        if (dv === 'ship') p.shipment = { recipient_name: $('#c-rn').value, recipient_phone: $('#c-rp').value, store_id: $('#c-sid').value, store_name: $('#c-sn').value };
+        if (dv === 'ship') { const bad = ['#c-rp', '#c-sid'].find((id) => $(id)._live.bad(id === '#c-rp' ? '請填收件人手機' : '請填 7-11 門市店號')); if (bad) { $(bad).focus(); return; } }
+        if (dv === 'ship') p.shipment = { recipient_name: $('#c-rn').value, recipient_phone: GS.normPhone($('#c-rp').value), store_id: $('#c-sid').value.normalize('NFKC').replace(/\s+/g, ''), store_name: $('#c-sn').value };
         try { render(await act('update_delivery', GS.api.updateDelivery(token, p))); }
         catch (err) { const er = $('#chg-err'); er.textContent = err.message; er.hidden = false; }
       });
@@ -264,8 +268,8 @@ ${known.length ? `<p class="small" style="margin-top:24px">這台裝置下過的
       GS.watchEmail($('#em-in'), $('#em-tip'));
       ef.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        const v = GS.cleanEmail($('#em-in').value), c = GS.emailCheck(v), er = $('#em-err');
-        if (!v || c.block) { er.textContent = c.msg || '請填 Email'; er.hidden = false; return; }
+        const v = GS.cleanEmail($('#em-in').value), er = $('#em-err'); er.hidden = true;
+        if ($('#em-in')._live.bad('請填 Email')) { $('#em-in').focus(); return; }
         try { render(await act('update_email', GS.api.updateEmail(token, v))); } catch (err) { er.textContent = err.message; er.hidden = false; }
       });
     }

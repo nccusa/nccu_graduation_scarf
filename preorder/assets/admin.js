@@ -100,7 +100,7 @@
       $('#lg-test').addEventListener('click', () => enter());
       return;
     }
-    // 「用 Google 登入」（試用中，開關在 config.js 的 googleLogin；沒開就完全不出現）
+    // 「用 Google 登入」（試用中，開關在 config.js 的 googleLogin；沒開就完全不出現）（12/10 另一個對話加的，照搬）
     b.innerHTML = `<div class="g-login" id="lg-google" hidden></div><div class="g-or" id="lg-or" hidden>或用 Email 和密碼登入</div>
 <form id="lg">${field('lg-email', 'Email', '<input class="input" id="lg-email" type="email" autocomplete="username" required>')}
 ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" autocomplete="current-password" required>', '和財務部報帳系統同一組帳號密碼；忘記密碼請到報帳系統重設。')}
@@ -893,7 +893,7 @@ ${field('m-si', '寄送方式的說明（下單頁）', area('m-si', ct.ship_inf
 ${field('c-title', '商品標題（三個版本的大標題）', inp('c-title', ct.title, 'maxlength="60" placeholder="政大美式畢業領巾"'))}
 ${field('c-lede', '首屏說明', area('c-lede', ct.lede, 'rows="2" maxlength="400" placeholder="1,240 份問卷選出來的這一條：品牌藍底、白色刺繡，左邊英文圓形校徽，右邊書法校名。"'))}
 ${field('c-ann', '公告（頁面最上方一列，留空就不顯示）', inp('c-ann', ct.announcement, 'maxlength="300" placeholder="例如：12/20 晚上 10 點系統維護 10 分鐘"'))}</div>
-<div class="cardx"><h3>價格區和表單的文字</h3><p class="sub">留空＝用灰色的預設文字；填「無」＝不顯示那一段。文字裡可以放 {優惠價}、{會費優惠價}（兩種價格的叫法），{優惠價金額}、{會費優惠價金額}、{運費}（開賣設定裡的金額），會自動換成實際的字。價格本身在「開賣設定」改。⚠️ 這些文字大家都看得到；市價、「優惠價」這類價格標示，改之前想一下會不會被看成價格不實。</p>${groupFields('texts', TF)}${field('c-minfo', '表單：怎麼算有繳會費（接在上面那個開頭後面）', area('c-minfo', ct.member_info, 'rows="2" maxlength="400" placeholder="還沒填時顯示「哪一學期、在哪裡繳的會費，待公布」；例如：115-1 學期有繳學生會會費的同學（學生會官網或會辦繳的都算）"'))}</div>
+<div class="cardx"><h3>價格區和表單的文字</h3><p class="sub">留空＝用灰色的預設文字；填「無」＝不顯示那一段。文字裡可以放 {預購價}、{會費優惠價}（兩種價格的叫法），{預購價金額}、{會費優惠價金額}、{運費}（開賣設定裡的金額），會自動換成實際的字（舊的 {優惠價}、{優惠價金額} 也可以）。價格本身在「開賣設定」改。這些文字大家都看得到。</p>${groupFields('texts', TF)}${field('c-minfo', '表單：怎麼算有繳會費（接在上面那個開頭後面）', area('c-minfo', ct.member_info, 'rows="2" maxlength="400" placeholder="還沒填時顯示「哪一學期、在哪裡繳的會費，待公布」；例如：115-1 學期有繳學生會會費的同學（學生會官網或會辦繳的都算）"'))}</div>
 <div class="cardx"><h3>圖片</h3><p class="sub">${GS.api.isTest ? '測試環境不能上傳，只能貼網址。' : '上傳的圖存在 Supabase（公開網址）；建議正方形、寬 1100 像素以上、WebP 或 JPG。'}結單前換成廠商打樣的實物照片。</p>
 <div class="imgs">${IMG.map(([k, n, def]) => { const cur = (ct.images || {})[k] || ''; return `<figure><img src="${e(cur || '../' + def)}" alt="${e(n)}" id="ci-p-${k}"><figcaption><b>${n}</b><input class="input" id="ci-${k}" value="${e(cur)}" placeholder="預設圖" style="height:38px;font-size:13px">${GS.api.isTest ? '' : `<label class="btn-s quiet" style="cursor:pointer">上傳<input type="file" accept="image/webp,image/png,image/jpeg" data-upimg="${k}" hidden></label>`}</figcaption></figure>`; }).join('')}</div></div>
 <div class="cardx"><h3>商品資訊</h3><p class="sub">商品資訊是契約的一部分，改之前先確認。</p>${groupFields('product', PF)}</div>

@@ -7,10 +7,10 @@
 (function () {
   const GS = (window.GS = window.GS || {});
   // 記號跟著動畫版本走：換了新動畫，看過舊版的人會再看到一次
-  const KEY = 'gs_intro_v48f', NF = 72;  // 12/8 換成 Mac 算的 v48 正式渲染：換新 KEY，看過舊版的人會再播一次
+  const KEY = 'gs_intro_v48x', NF = 214;  // 12/9 換成 214 格（v48x：72 格版每兩格之間多算 2 格，Mac 算的）  // 12/8 換成 Mac 算的 v48 正式渲染：換新 KEY，看過舊版的人會再播一次
   // 一般網路直接載高解析度那套（電腦 hd/ 1920×1080、手機 m/hd/ 1100×1300）；省流量模式或很慢的網路才用小圖
   const HD = (() => { const c = navigator.connection; return !(c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))); })();
-  const V = '?v=48g';  // 換圖時改這裡，避免手機用到舊的快取
+  const V = '?v=48x';  // 換圖時改這裡，避免手機用到舊的快取
   // 一進來先自動播一小段（領巾往下掉），之後才跟著捲動；捲動從這一格接著播
   const AUTO_P = 0.16, AUTO_MS = 1100;
   const SETS = { wide: { dir: 'intro/', hd: 'intro/hd/', w: 1920, h: 1080 }, tall: { dir: 'intro/m/', hd: 'intro/m/hd/', w: 1100, h: 1300 } };
@@ -20,7 +20,7 @@
   const store = () => { for (const k of ['localStorage', 'sessionStorage']) { try { const s = window[k]; s.setItem('gs_t', '1'); s.removeItem('gs_t'); return s; } catch (e) { /* 換下一個 */ } } return null; };
   const seen = () => { const s = store(); return !!s && s.getItem(KEY) === '1'; };
   const markSeen = () => { const s = store(); if (s) s.setItem(KEY, '1'); };
-  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v48', 'gs_intro_v47', 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
+  const forget = () => { for (const k of ['localStorage', 'sessionStorage']) { try { [KEY, 'gs_intro_v48f', 'gs_intro_v48', 'gs_intro_v47', 'gs_intro_v46', 'gs_intro_v45', 'gs_intro_v44', 'gs_intro_v1'].forEach((x) => window[k].removeItem(x)); } catch (e) { /* 無法存取 */ } } };
   function loadImg(src) { return new Promise((res) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
   // 寬於 5:4 用橫幅，否則用直式
   const pick = (w, h) => (w / Math.max(1, h) > 1.25 ? 'wide' : 'tall');
@@ -96,7 +96,10 @@
       if (g !== gen) return;
       blobs[0] = first; mark(0); around(Math.min(cur, NF - 1));
       // 格數多的時候（v48x 214 格）先載每 3 格一張（＝舊的 72 格，整段很快就能播），再補中間的格
-      const order = NF > 100 ? [...Array(NF).keys()].filter((i) => i > 0).sort((a, b) => (a % 3 === 0) - (b % 3 === 0) ? (b % 3 === 0) - (a % 3 === 0) : a - b) : [...Array(NF).keys()].slice(1);
+      // 12/9 會長說一開始怪怪的：開頭自動播那段只有每 3 格一張，看起來一頓一頓 → 開頭 HEAD 格先全部連續載好
+      const HEAD = Math.min(NF - 1, Math.ceil(NF * (AUTO_P + 0.08)));
+      const rank = (i) => (i <= HEAD ? 0 : i % 3 === 0 ? 1 : 2);
+      const order = NF > 100 ? [...Array(NF).keys()].filter((i) => i > 0).sort((a, b) => rank(a) - rank(b) || a - b) : [...Array(NF).keys()].slice(1);
       let n = 0;
       const worker = async () => { while (n < order.length && g === gen) { const i = order[n++]; const b = await getBlob(furl(fname(i))); if (g === gen) { blobs[i] = b; mark(i); if (i >= cur - BEHIND && i <= cur + AHEAD) decode(i); } } };
       await Promise.all([st, ...Array.from({ length: 6 }, worker)]);
@@ -160,11 +163,26 @@
       const coarse = matchMedia('(pointer:coarse)').matches;
       // 平滑：用時間算（不管螢幕 60 或 120Hz 都一樣），捲動一格一格跳的時候畫面還是連續地追上去
       const TAU = coarse ? 0.12 : 0.16;
-      const read = () => { const span = host.offsetHeight - innerHeight; f = span > 0 ? clamp(-host.getBoundingClientRect().top / span, 0, 1) : 1; target = Math.max(base0 + (1 - base0) * f, f >= 1 ? 1 : 0); };
+      // 12/9 03:50 會長：最後一格到往下的內容之間要頓一下，不然一滑就過
+      // 動畫播完後多留一段捲動距離（HOLD 個畫面高，畫面停在最後一格；a.css 的 .hero.playing 也加了同樣的長度）。
+      // 12/9 12:30 會長說硬擋「怪怪的」→ 拿掉程式硬拉回，改成瀏覽器內建的吸附（scroll-snap proximity）：
+      // 捲動快停下來時，如果停在最後一格附近，瀏覽器會自然滑到最後一格；手感和一般捲動一樣，不會跟手指搶
+      const HOLD = matchMedia('(max-width:899px)').matches ? 0.55 : 0.7;
+      const snap = document.createElement('div'); snap.className = 'snap-end'; snap.setAttribute('aria-hidden', 'true'); host.appendChild(snap);
+      document.documentElement.classList.add('snap-intro');
+      const read = () => {
+        const span = host.offsetHeight - innerHeight * (1 + HOLD);
+        snap.style.top = Math.max(0, span) + 'px';
+        f = span > 0 ? clamp(-host.getBoundingClientRect().top / span, 0, 1) : 1; target = Math.max(base0 + (1 - base0) * f, f >= 1 ? 1 : 0);
+      };
+      // 自動播的時候同學自己開始滑，就停止自動播，交給捲動（不然畫面會比手指快）
+      let autoStop = false;
+      const takeOver = () => { autoStop = true; };
+      addEventListener('wheel', takeOver, { passive: true, once: true }); addEventListener('touchmove', takeOver, { passive: true, once: true });
       // 自動播一小段：等前幾格載好就從第一格播到 AUTO_P，捲動從那裡接著
       Promise.race([loading, new Promise((r) => setTimeout(r, 900))]).then(() => {
         let t0 = 0;
-        const step = (now) => { if (!t0) t0 = now; const k = clamp((now - t0) / AUTO_MS, 0, 1); base0 = AUTO_P * (1 - Math.pow(1 - k, 3)); kick(); if (k < 1) requestAnimationFrame(step); else { autoDone = true; kick(); } };
+        const step = (now) => { if (!t0) t0 = now; const k = autoStop ? 1 : clamp((now - t0) / AUTO_MS, 0, 1); if (!autoStop) base0 = AUTO_P * (1 - Math.pow(1 - k, 3)); kick(); if (k < 1) requestAnimationFrame(step); else { autoDone = true; kick(); } };
         requestAnimationFrame(step);
       });
       const tick = (now) => {
@@ -176,6 +194,7 @@
         if (onFrame) onFrame(s, p);
         if (cue) { const on = autoDone && f < 0.01; if (cue.classList.contains('on') !== on) { cue.classList.toggle('on', on); cue.tabIndex = on ? 0 : -1; } }
         if (replay) replay.hidden = p < 0.9;
+        if (p > 0.985 && !host.classList.contains('ended')) host.classList.add('ended');
         if (p > 0.97) markSeen();
         while (marks.length && p >= (marks[0] === 100 ? 0.97 : marks[0] / 100)) GS.track('intro_progress', { percent: marks.shift() });
         if (p !== target) raf = requestAnimationFrame(tick); else prev = 0;

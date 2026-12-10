@@ -18,9 +18,9 @@ window.GS_CONFIG = {
   turnstileSiteKey: '', // Cloudflare Turnstile 的 site key（正式上線時填；沒填就不顯示驗證）
   siteUrl: 'https://nccusa.tw/scarf/preorder/',  // 信件裡的訂單連結會用到
 
-  // ---------- 幹部用 Google 登入（後台和掃描頁；2026-12-10 開始試用）----------
+  // ---------- 幹部用 Google 登入（後台和掃描頁；2026-12-10 開始試用，另一個對話加的）----------
   // clientId：Google Cloud「政大學生會幹部登入」的網頁用戶端編號（本來就會出現在網頁上，不是密碼）。沒填就不顯示按鈕。
-  // pilot: true → 只有網址加過 ?google=1 的那台裝置看得到按鈕（加 ?google=0 關掉）；測好改成 false 就給所有人用。
+  // pilot: true → 只有網址加過 ?google=1 的那台裝置看得到按鈕（加 ?google=0 關掉）；測好改成 false 就給所有人用（等會長決定）。
   // 只有已經有幹部帳號的人能用（同一個信箱會接到原本的帳號）；原本的 Email＋密碼登入一直保留。說明見 assets/google-login.js。
   googleLogin: { clientId: '1022079593950-e914avq2iv5u5a687ira7oa6s7a2e2kg.apps.googleusercontent.com', pilot: true },
 
@@ -58,7 +58,7 @@ window.GS_CONFIG = {
   // general：390 在頁面上叫什麼（後台和資料庫還是叫「一般價」）；member：340 叫什麼。
   // 12/8 會長：390 叫「優惠價」；340 叫「會費優惠價」（依章程全校在校生都是會員，不能叫「會員價」，頁面上也不用「會員」指有繳會費的人）。
   texts: {
-    general: '優惠價',
+    general: '預購價',
     member: '會費優惠價',
     marketLabel: '市價',
     marketPrice: '$550',            // 後台填「無」就不顯示市價那一列
@@ -69,8 +69,8 @@ window.GS_CONFIG = {
     heroMemberNote: '每人 1 條',     // 第一屏價格旁邊的小字（手機版自動加括號）
     formMember: '有繳會費的同學每人 1 條，到辦公室領或寄送都可以。',
     formMemberInfoLabel: '怎麼算有繳會費：',   // 後面接後台填的「怎麼算有繳會費」（還沒填時顯示灰色的待公布）
-    formMemberRule: '有繳會費才填，學號和姓名都要填。看摘要時會比對會費名單，對得上就是{會費優惠價}，對不到算{優惠價}。',
-    formNoMember: '這次不提供{會費優惠價}，每條 {優惠價金額}。',
+    formMemberRule: '有繳會費才填，學號和姓名都要填。看摘要時會比對會費名單，對得上就是{會費優惠價}，對不到算{預購價}。',
+    formNoMember: '這次不提供{會費優惠價}，每條 {預購價金額}。',
   },
 
   // ---------- 賣方資訊（消保法第 18 條）----------

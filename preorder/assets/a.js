@@ -39,10 +39,14 @@
     $('#mb-detail').innerHTML = `<ul>${x.lines.map(([a, b]) => `<li><span>${e(a)}</span><span class="num">${e(b)}</span></li>`).join('')}<li class="tot"><span>預估合計</span><span class="num">${GS.money(x.total)}</span></li></ul>${x.note ? `<p>${e(x.note)}</p>` : ''}`;
   });
   O.init().then((cat) => {
-    $('#h-close').textContent = cat.preorder_close_at ? GS.dt(cat.preorder_close_at) : '待公布';
-    $('#h-close-m').textContent = cat.preorder_close_at ? GS.md(cat.preorder_close_at) + ' ' + GS.time(cat.preorder_close_at) : '待公布';
+    // 12/9：資料載好才顯示截止時間（之前先出現「—」或寫死的日期）
+    $('#h-close').textContent = cat.preorder_close_at ? GS.dt(cat.preorder_close_at) : '待公布'; $('#h-close-cap').hidden = false;
+    $('#h-close-m').textContent = cat.preorder_close_at ? GS.md(cat.preorder_close_at) + ' ' + GS.time(cat.preorder_close_at) : '待公布'; $('#m-close').hidden = false;
     $('#m-mem').textContent = $('#mp-mem').textContent = GS.money(cat.price_member); $('#m-gen').textContent = $('#mp-gen').textContent = GS.money(cat.price_general);
-    $('#m-pick').textContent = GS.md(cat.pickup_from).replace(/（.）/, '') + ' 起';
+    // 12/9 會長同意 GPT 的建議：成團條件和領取時間放在價格旁（領取時間跨年寫年份；在後台「開賣設定」改）
+    $('#m-pick').innerHTML = GS.Info.pickupShort(cat);
+    $("#m-thr").textContent = `滿 ${cat.threshold} 條`; $('#m-terms-d').hidden = false;
+    $('#m-terms').innerHTML = [`滿 ${cat.threshold} 條才製作`, `辦公室領取${GS.Info.pickupText(cat)}`, '沒成團全額退款'].map((t, i, a) => `<span>${GS.esc(t)}${i < a.length - 1 ? '｜' : ''}</span>`).join(''); $('#m-terms').hidden = false;
     $('#pp-mem').textContent = GS.money(cat.price_member); $('#pp-gen').textContent = GS.money(cat.price_general);
     $('#p-close').textContent = cat.preorder_close_at ? `預購到 ${GS.dt(cat.preorder_close_at)}` : '預購中';
     if (cat.member_price_enabled === false) GS.$$('.member-only').forEach((x) => { x.hidden = true; });
@@ -56,7 +60,7 @@
     if (!cat.is_open) { const n = $('#closed'); n.textContent = O.closedText(); n.hidden = false; $('#go').disabled = true; $('#go').textContent = cat.closed ? '預購已截止' : '預購還沒開始'; }
   }).catch((x) => {
     const fe = $('#form-err'); fe.textContent = '抱歉，現在讀不到預購資料（' + (x.message || '連線問題') + '）。請重新整理；一直不行的話請私訊學生會 IG。'; fe.hidden = false;
-    $('#go').disabled = true; $('#h-close').textContent = '讀不到';
+    $('#go').disabled = true; $('#h-close').textContent = '讀不到'; $('#h-close-cap').hidden = false;
   });
   GS.Info.faq($('#faq'), null); GS.Info.timeline($('#timeline'), null); GS.Info.terms($('#terms'), null);
   O.loadTurnstile($('#captcha'));

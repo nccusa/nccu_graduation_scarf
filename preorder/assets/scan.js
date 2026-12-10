@@ -101,7 +101,9 @@
       $('lg-test').addEventListener('click', async (ev) => { ev.currentTarget.disabled = true; ev.currentTarget.textContent = '載入測試資料庫…'; await enter(); });
       return;
     }
-    b.innerHTML = `<form id="lg"><label class="fld"><span>Email</span><input type="email" id="lg-email" autocomplete="username" required></label>
+    // 「用 Google 登入」（試用中，開關在 config.js 的 googleLogin；沒開就完全不出現）
+    b.innerHTML = `<div class="g-login" id="lg-google" hidden></div><div class="g-or" id="lg-or" hidden>或用 Email 和密碼登入</div>
+<form id="lg"><label class="fld"><span>Email</span><input type="email" id="lg-email" autocomplete="username" required></label>
 <label class="fld"><span>密碼</span><input type="password" id="lg-pw" autocomplete="current-password" required></label>
 <p class="note">和預購後台、財務部報帳系統同一組帳號。在這台裝置的後台登入過，這裡就不用再登入。</p>
 <button class="primary" id="lg-btn">登入</button><p class="err" id="lg-err" role="alert">${e(msg || '')}</p></form>`;
@@ -115,6 +117,7 @@
         await enter();
       } finally { btn.disabled = false; btn.textContent = '登入'; }
     });
+    if (GS.googleLogin) GS.googleLogin.mount($('lg-google'), $('lg-or'), sb, (s) => { GS.api.setToken(s.access_token); enter(); }, (m) => { $('lg-err').textContent = m; });
   }
   async function enter() {
     try { me = await call('gs_admin_whoami'); } catch (er) { showLogin(friendly(er)); return; }

@@ -100,7 +100,9 @@
       $('#lg-test').addEventListener('click', () => enter());
       return;
     }
-    b.innerHTML = `<form id="lg">${field('lg-email', 'Email', '<input class="input" id="lg-email" type="email" autocomplete="username" required>')}
+    // 「用 Google 登入」（試用中，開關在 config.js 的 googleLogin；沒開就完全不出現）
+    b.innerHTML = `<div class="g-login" id="lg-google" hidden></div><div class="g-or" id="lg-or" hidden>或用 Email 和密碼登入</div>
+<form id="lg">${field('lg-email', 'Email', '<input class="input" id="lg-email" type="email" autocomplete="username" required>')}
 ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" autocomplete="current-password" required>', '和財務部報帳系統同一組帳號密碼；忘記密碼請到報帳系統重設。')}
 <button class="btn btn-primary" style="width:100%;margin-top:6px">登入</button><p class="err" id="lg-err" role="alert">${e(msg || '')}</p></form>`;
     $('#lg').addEventListener('submit', async (ev) => {
@@ -111,6 +113,7 @@ ${field('lg-pw', '密碼', '<input class="input" id="lg-pw" type="password" auto
       GS.api.setToken(data.session.access_token);
       enter();
     });
+    if (GS.googleLogin) GS.googleLogin.mount($('#lg-google'), $('#lg-or'), sb, (s) => { GS.api.setToken(s.access_token); enter(); }, (m) => { $('#lg-err').textContent = m; });
   }
   async function enter() {
     let me;

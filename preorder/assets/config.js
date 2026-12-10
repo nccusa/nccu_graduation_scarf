@@ -18,6 +18,12 @@ window.GS_CONFIG = {
   turnstileSiteKey: '', // Cloudflare Turnstile 的 site key（正式上線時填；沒填就不顯示驗證）
   siteUrl: 'https://nccusa.tw/scarf/preorder/',  // 信件裡的訂單連結會用到
 
+  // ---------- 幹部用 Google 登入（後台和掃描頁；2026-12-10 開始試用）----------
+  // clientId：Google Cloud「政大學生會幹部登入」的網頁用戶端編號（本來就會出現在網頁上，不是密碼）。沒填就不顯示按鈕。
+  // pilot: true → 只有網址加過 ?google=1 的那台裝置看得到按鈕（加 ?google=0 關掉）；測好改成 false 就給所有人用。
+  // 只有已經有幹部帳號的人能用（同一個信箱會接到原本的帳號）；原本的 Email＋密碼登入一直保留。說明見 assets/google-login.js。
+  googleLogin: { clientId: null, pilot: true },
+
   // ---------- 首屏 ----------
   // 畢業領巾實驗室調查的結果（Supabase responses 資料表，2026-12-06 查詢；調查 11/30 截止）
   survey: { responses: 1240, navyPct: 70.1, whitePct: 77.6, circEnPct: 68.5, calliPct: 82.7 },
